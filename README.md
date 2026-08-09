@@ -1,8 +1,11 @@
 # BGM Studio — 生成式背景音樂工作站
 
 > 純瀏覽器、離線可用、以**亂數種子完全決定論**驅動的程序化背景音樂產生器。
-> 內建即時合成引擎(12 種風格,稱「Live」)＋ 商業級品質管線(稱「Studio」,目前 9 種 HQ 風格),
+> 內建即時合成引擎(12 種風格,稱「Live」)＋ 商業級品質管線(稱「Studio」,12 種 HQ 風格),
 > 支援匯入音檔/影片做變調重混、WAV/MP3/分軌/JSON 匯出,以及可量化、可回歸、可自動修正的音樂品質系統。
+
+**Repository:** <https://github.com/yoyoCadence/VibeBGM> · 引擎版本 **v5.1.0** · 自測 **81/81** · 部署目標:GitHub Pages(見 [部署](#部署github-pages))
+**專案治理:** [AGENTS.md](AGENTS.md)(協作契約與修改規則)· [tasks.md](tasks.md)(execution backlog)· [task.md](task.md)(prototype 開發日誌)· [test-plan.md](test-plan.md)(發版門檻)
 
 ---
 
@@ -19,10 +22,11 @@
 9. [執行與使用](#執行與使用)
 10. [測試](#測試)
 11. [⚠️ 重要注意事項](#️-重要注意事項)
-12. [更新紀錄 Changelog](#更新紀錄-changelog)
-13. [未來規劃路線 Roadmap](#未來規劃路線-roadmap)
-14. [技術棧與相依](#技術棧與相依)
-15. [名詞對照](#名詞對照)
+12. [部署(GitHub Pages)](#部署github-pages)
+13. [更新紀錄 Changelog](#更新紀錄-changelog)
+14. [未來規劃路線 Roadmap](#未來規劃路線-roadmap)
+15. [技術棧與相依](#技術棧與相依)
+16. [名詞對照](#名詞對照)
 
 ---
 
@@ -49,7 +53,7 @@
 
 ### Pro 引擎(Studio,v2/v3 — 離線高品質)
 - **分層架構**:SongPlan → Composition → Performance → Instruments → Mix → Render → QA。
-- **9 種 HQ 風格**:`lofi_cozy`(慵懶嘻哈)、`cinematic_epic`(電影感管弦)、`jazz_lounge`(爵士酒廊:走路貝斯+Rhodes 伴奏+刷鼓搖擺)、`ambient_drift`(環境漂浮:演化 pad+鐘聲動機+柔和脈動)、`house_groove`(浩室:四四踩鼓+off-beat hat+和弦 stab+滾動貝斯)、`synthwave_drive`(合成波:16 分琴音貝斯+gated pad+80s 鼓)、`trap_night`(陷阱:808 滑音貝斯+half-time 鼓+滾動 hi-hat)、`dnb_runner`(鼓打貝斯:~174bpm 碎拍+reese/sub+off-beat stab)、`bossa_cafe`(巴薩諾瓦:尼龍吉他+two-feel 貝斯+clave 節奏)。
+- **12 種 HQ 風格**(全部專屬作曲器):`lofi_cozy`(慵懶嘻哈)、`cinematic_epic`(電影感管弦)、`jazz_lounge`(爵士酒廊:走路貝斯+Rhodes 伴奏+刷鼓搖擺)、`ambient_drift`(環境漂浮:演化 pad+鐘聲動機+柔和脈動)、`house_groove`(浩室:四四踩鼓+off-beat hat+和弦 stab+滾動貝斯)、`synthwave_drive`(合成波:16 分琴音貝斯+gated pad+80s 鼓)、`trap_night`(陷阱:808 滑音貝斯+half-time 鼓+滾動 hi-hat)、`dnb_runner`(鼓打貝斯:~174bpm 碎拍+reese/sub+off-beat stab)、`bossa_cafe`(巴薩諾瓦:尼龍吉他+two-feel 貝斯+clave 節奏)、`classical_grand`(古典:Alberti 分解和弦+對位鋼琴+弦樂)、`corporate_bright`(企業正向:明亮鋼琴+off-beat 琶音)、`chiptune_8bit`(芯片:方波琶音+1-bit 噪音打擊)。
 - **段落編曲**:intro / A / A' / B / break / build / outro,依長度比例自動分配。
 - **動機優先(motif-first)旋律**:1 小節動機 → 重複 / 移調 / 節奏變形 / 終止解決。
 - **取樣樂器系統**:sample zones、velocity layers、round-robin、ADSR、pitch randomization、license metadata。
@@ -114,26 +118,42 @@ Render.render()         ── OfflineAudioContext 算繪
 
 ```
 index.html            外殼：載入順序、全部 CSS、主題變數
-app.jsx               主應用(React)：v1 控制 + Pro v2/v3 面板 + 狀態/事件
+app.jsx               主應用(React)：Live 控制 + Studio 面板 + 狀態/事件
 components.jsx        UI 元件:Knob/Segmented/Toggle/StyleGrid/Visualizer/Dropzone…
-styles-data.js        v1 的 12 風格、7 用途、12 調性定義
-audio-engine.js       v1 即時合成引擎 → window.BGMEngine
+viz.jsx / viz-core.js / viz-live.js / viz-studio.js   視覺化(共用核心 + 兩引擎各自模式)
+pet.jsx               桌面寵物吉祥物(可拖曳,資產在 pets/)
+prompt.js             文字提示→音樂設定 → window.BGMPrompt(關鍵字/AI 雙模式)
+help.js               InfoDot 說明註冊表(小白+專業,三語)
+selftest.js           ?selftest=1 頁內自測執行器(→ window.__selftest)
+styles-data.js        Live 的 12 風格、7 用途、12 調性定義
+audio-engine.js       Live 即時合成引擎 → window.BGMEngine
 audio-input.js        音檔/影片解碼 + 切片重混取樣器 → window.BGMInput
 i18n.js               繁中 / English / 日本語 字典 → window.BGM_I18N / BGM_LABELS / BGM_LANGS（+ bgmUI/bgmLabel/bgmBlurb 助手）
 studio/
   plan.js             SongPlan + 樂理(音階/和弦/段落範本) → BGMTheory / BGMSongPlan
-  composition.js      CompositionEngine(9 風格作曲器)+ PerformanceEngine
+  arrange.js          Composer v2:curated 進行池/voicing/音域分帶 → BGMArrange
+  melody2.js          旋律引擎 v2(節奏 cell bank/骨架音高/調性答句)
+  melody-rules.js     旋律規則層(canon 複音等)
+  composition.js      CompositionEngine(12 風格專屬作曲器)+ PerformanceEngine
   instruments.js      InstrumentEngine:取樣合成/zones/RR/ADSR → BGMInstruments
+  synthvoices.js      Native-node 合成音色(24 樂器 patch,v5 預設發聲路徑)
   samples.js          SampleLibrary:真實 WAV 多重取樣/惰性載入/分區/授權驗證 → BGMSamples
   mix.js              MixEngine:6 匯流排/側鏈/限幅/M-S 寬度 → BGMMix
   render.js           RenderEngine + QAEngine → BGMRender / BGMQA
-  quality.js          MusicQualityReport + Melody/GrooveCritic → BGMQuality
+  quality.js          MusicQualityReport + Melody/GrooveCritic + QA v4 垂直面 → BGMQuality
   mixtargets.js       5 種 MixTarget 設定檔 → BGMMixTargets
   assets.js           資產合約 schema + 驗證 → BGMAssets
   golden.js           黃金種子回歸 + 候選排名 + 12 風格雜湊基準 → BGMGolden
   golden-hashes.json  12 風格事件雜湊基準(回歸用)
   reference.js        ReferenceProfile 分析/比對 → BGMReference
   studio.js           Orchestrator + 預設 + 播放 + 匯出 + 測試 → BGMStudio / BGM_PRESETS
+samples/              34 個取樣包(24 音高樂器 + 10 鼓組,決定論建模 WAV + MANIFEST)
+pets/                 寵物 sprite(otter/fox/cat/corgi/rabbit,catalog + manifest + sheet)
+tests/                selftest.spec.js(Playwright)· abtest.html(盲測)· regen-golden.html(基準再生)· melody-rules-test.html
+server/               可選:AI 提示後端代理(Cloudflare Worker / Vercel·Netlify / Node 三選一,金鑰只在伺服器)
+.github/workflows/    selftest.yml — CI:serve → Playwright selftest → JUnit
+check-samples.html    取樣包快速檢查工具頁
+AGENTS.md / tasks.md / task.md / test-plan.md   治理:協作契約 / backlog / 開發日誌 / 發版門檻
 ```
 
 **全域物件(瀏覽器 window)**:`BGMEngine`、`BGMInput`、`BGMStudio`、`BGM_PRESETS`、`BGMTheory`、`BGMSongPlan`、`BGMComposition`、`BGMPerformance`、`BGMInstruments`、`BGMMix`、`BGMRender`、`BGMQA`、`BGMQuality`、`BGMMixTargets`、`BGMAssets`、`BGMGolden`、`BGMReference`、`BGM_ACTIVE`、`BGM_I18N`/`BGM_LABELS`/`BGM_LANGS`（+ `bgmUI`/`bgmLabel`/`bgmBlurb`）。
@@ -145,7 +165,7 @@ studio/
 | | **v1 即時引擎(Live / BGMEngine)** | **Pro 引擎(Studio / BGMStudio v2/v3)** |
 |---|---|---|
 | 合成方式 | Web Audio 即時排程(lookahead scheduler) | OfflineAudioContext 離線算繪後循環播放 |
-| 風格數 | 12(廣度) | 9 HQ(深度,可量測品質) |
+| 風格數 | 12(廣度) | 12 HQ(深度,可量測品質) |
 | 樂器 | 程序化合成 voices | 取樣引擎(zones/RR/velocity/ADSR) |
 | 混音 | 單一母線 + 殘響 | 6 匯流排 + 側鏈 + MixTarget + 限幅 |
 | 用途 | 快速試聽、廣風格、素材重混 | 商用級單曲、品質把關、分軌交付 |
@@ -214,8 +234,17 @@ studio/
 
 ## 執行與使用
 
+### 取得專案
+
+```bash
+git clone https://github.com/yoyoCadence/VibeBGM.git
+cd VibeBGM
+```
+
+無需 `npm install` — 專案零建置、零本地依賴(React/Babel/lamejs 由 CDN 載入,需網路)。
+
 ### 直接執行
-這是純靜態前端,直接用瀏覽器開 `index.html` 即可(建議透過本機伺服器以避免 `file://` 的限制):
+這是純靜態前端,用本機伺服器 serve 專案根目錄後開 `index.html`(必須經 HTTP,`file://` 會被 fetch 取樣包/manifest 的同源限制擋住):
 
 ```bash
 npx serve .
@@ -247,7 +276,7 @@ const report = await BGMStudio.runTests();     // { passed, total, tests[] }
 
 ## 測試
 
-UI 最底 **Pro 面板 → 執行測試**,或呼叫 `await BGMStudio.runTests()`;也可開 **`index.html?selftest=1`** 跑頁內自測執行器(完整測試 + DOM 檢查,結果渲染成報告頁並寫入 `window.__selftest`)。目前 **69/69 通過**,涵蓋:
+UI 最底 **Pro 面板 → 執行測試**,或呼叫 `await BGMStudio.runTests()`;也可開 **`index.html?selftest=1`** 跑頁內自測執行器(完整測試 + DOM 檢查,結果渲染成報告頁並寫入 `window.__selftest`)。目前 **81/81 通過**(2026-08-09 本機實測,engine v5.1.0、console 零錯誤),涵蓋:
 
 - 同種子 → 相同 SongPlan / 事件 JSON / 事件雜湊(決定論)
 - 編曲含所有必需段落、旋律使用動機變換、過門出現在段落轉換前
@@ -267,6 +296,8 @@ UI 最底 **Pro 面板 → 執行測試**,或呼叫 `await BGMStudio.runTests()`
 `BGMGolden`:**12 風格**(lofi / cinematic / jazz / ambient / house / synthwave / trap / dnb / bossa / classical / corporate / chiptune)的 20 顆黃金種子皆 **20/20** 通過品質門檻;`hashAll()`/`regressAll()` 對 12 風格事件雜湊做基準回歸。
 
 **CI / 自動化**:`tests/selftest.spec.js`(Playwright:讀 `window.__selftest` 斷言全綠 + 主控台零錯誤)+ `.github/workflows/selftest.yml`(serve → 跑 → 上傳 JUnit)。發版門檻見 `test-plan.md`。
+
+> **本機跑 Playwright 注意**:spec 的等待上限 170 秒;完整自測含大量離線算繪,較慢的機器實測約 **260 秒** → 本機可能因 timeout 誤判失敗(測試本身全綠)。遇到時把 `tests/selftest.spec.js` 的兩處 timeout 調大即可(backlog:tasks.md B2)。
 
 ---
 
@@ -300,6 +331,20 @@ UI 最底 **Pro 面板 → 執行測試**,或呼叫 `await BGMStudio.runTests()`
 
 9. **數值精度**
    QA 的 `peakDbfs` 以正規化到 ~−1 dBFS 為目標;若改了 Mix 增益鏈,務必重看 QA 確認沒有破音(`clippingSamples` 應為 0)。
+
+10. **已知警告:播放時 React「Maximum update depth exceeded」**
+   development build 下點「▶ 播放」後 console 會出現 2 則此警告(某 useEffect 高頻 setState);功能不受影響,載入時與 `?selftest=1` 模式下不出現。修復列於 [tasks.md](tasks.md) B1。
+
+---
+
+## 部署(GitHub Pages)
+
+架構與 GitHub Pages **完全相容**:純靜態、零建置、所有資產相對路徑(`samples/…`、`pets/…`)、無 SPA routing、無 server 需求;repo 約 21MB。步驟:
+
+1. GitHub repo → **Settings → Pages → Deploy from a branch** → 選 `main` / root。
+2. 部署後開 `https://<user>.github.io/VibeBGM/` 驗證:可生成、可播放(需點擊手勢)、可匯出;再開 `?selftest=1` 線上跑一輪全綠。
+
+注意:頁面仰賴 unpkg CDN(React/Babel/lamejs)與 Google Fonts;要做到「完全自足離線」需先完成生產建置管線(tasks.md R-A)。`server/` AI 代理是**另外部署**的可選件(Cloudflare/Vercel/Node,見 [server/README.md](server/README.md)),與 Pages 靜態站互相獨立。
 
 ---
 
