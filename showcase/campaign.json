@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "project_name": "BGM Studio",
+  "project_version": "5.1.0",
+  "generated_at": "2026-08-09T21:15:00+08:00",
+  "language": "zh-Hant",
+  "platform": ["portfolio", "github"],
+  "asset_count": 7,
+  "art_direction": {
+    "id": "seedline-signal-press-v1",
+    "name": "Seedline Signal Press",
+    "summary": "A seed-to-signal editorial system that turns deterministic generation into creator-facing proof.",
+    "path": "metadata/art-direction.json",
+    "style_version": 1
+  },
+  "visual_signature": {
+    "dominant_mood": "Quietly futuristic, precise, creator-owned, and auditable.",
+    "composition_language": "Editorial score lines that turn a seed into waveform, checkpoints, buses, and delivery stems.",
+    "color_character": "Near-black and midnight surfaces with mint reserved for active or verified signal; violet and amber appear only as restrained secondary cues.",
+    "graphic_motif": "One seed node emits calibrated rails that branch and resolve into versioned music-delivery structures.",
+    "typography_character": "Large humanist Manrope outcome statements paired with compact JetBrains Mono evidence labels.",
+    "device_usage": "No device mockups; real desktop UI appears as exact, crisp product-native crops.",
+    "generation_style": "One abstract text-free environment plate under deterministic copy, diagrams, and exact live UI captures.",
+    "palette": ["#0c0d12", "#121420", "#00e5a0"],
+    "typography": ["Manrope", "JetBrains Mono"],
+    "spatial_model": "A measured seed-to-signal score line that branches into loops, buses, and stems.",
+    "surface_language": "Near-black workstation panels, fine phosphor grain, thin calibrated rails.",
+    "image_making": "Exact live UI captures plus deterministic composition and one abstract generated background plate.",
+    "motion_impression": "Left-to-right pulse resolving into synchronized delivery rails.",
+    "product_specific_motif": "Seed, versioned fingerprint, waveform, quality checkpoints, bus split, and stem delivery."
+  },
+  "brand_basis": {
+    "repository_evidence": ["index.html", "studio/plan.js", "studio/golden.js", "studio/golden-hashes.json", "viz-core.js", "viz-studio.js"],
+    "product_traits": ["deterministic", "inspectable", "creator-controlled", "browser-native"],
+    "user_constraints": ["Traditional Chinese campaign", "complete repository-native showcase package"],
+    "portfolio_contrast": ["raw UI crops instead of device mockups", "functional mint signal instead of decorative gradient cards"]
+  },
+  "render_modes": ["HYBRID", "SCREENSHOT-LED", "DETERMINISTIC"],
+  "capture_mode": "live",
+  "capture_provenance": {
+    "source_revision": "13c60cf",
+    "production_data_used": false,
+    "privacy_status": "passed",
+    "demo_state": {
+      "source": "Built-in prompt example with seed 4821 and Cinematic selections; repository golden-baseline evidence uses seed 4242.",
+      "environment": "isolated_local",
+      "production_data_used": false,
+      "cleanup_status": "complete"
+    },
+    "sources": [
+      {"id": "capture-live-workspace", "kind": "live", "screen": "Live workspace", "retention": "intermediate_run_retained", "privacy_status": "passed", "captured_at": "2026-08-09T20:35:00+08:00"},
+      {"id": "capture-studio-creation", "kind": "live", "screen": "Studio creation", "retention": "intermediate_run_retained", "privacy_status": "passed", "captured_at": "2026-08-09T20:36:00+08:00"},
+      {"id": "capture-studio-quality", "kind": "live", "screen": "Studio quality report", "retention": "intermediate_run_retained", "privacy_status": "passed", "captured_at": "2026-08-09T20:38:00+08:00"},
+      {"id": "capture-studio-mixer", "kind": "live", "screen": "Studio mixer", "retention": "intermediate_run_retained", "privacy_status": "passed", "captured_at": "2026-08-09T20:38:00+08:00"}
+    ],
+    "limitations": ["The current cold start loads pinned or declared dependencies from CDNs."]
+  },
+  "target_audience": ["self-media creators", "streamers", "game and app developers", "podcast and venue operators"],
+  "story_summary": "從一顆可重現的 seed 出發，先以 Live 快速找方向，再用 Studio 深化編曲、檢查品質、控制混音，最後交付 WAV、MP3、分軌、段落與 MIDI-like JSON。",
+  "source_commit": "13c60cf",
+  "style_version": 1,
+  "variant": {
+    "id": "primary",
+    "status": "selected",
+    "parent": null
+  },
+  "assets": [
+    {
+      "id": "hero",
+      "order": 1,
+      "role": "hero",
+      "file": "01-hero.png",
+      "width": 1600,
+      "height": 900,
+      "headline": "把一顆 seed，做成可交付的背景音樂",
+      "claim_ids": ["claim-seed-reproducible", "claim-dual-engine", "claim-creator-exports"],
+      "render_mode": "HYBRID",
+      "capture_source_ids": ["capture-studio-creation", "capture-live-workspace"],
+      "platform_variants": []
+    },
+    {
+      "id": "dual-engine",
+      "order": 2,
+      "role": "workflow",
+      "file": "02-dual-engine.png",
+      "width": 1600,
+      "height": 1000,
+      "headline": "先用 Live 找方向，再用 Studio 做到底",
+      "claim_ids": ["claim-dual-engine", "claim-12x12-styles"],
+      "render_mode": "SCREENSHOT-LED",
+      "capture_source_ids": ["capture-live-workspace", "capture-studio-creation"],
+      "platform_variants": []
+    },
+    {
+      "id": "determinism",
+      "order": 3,
+      "role": "differentiator",
+      "file": "03-determinism.png",
+      "width": 1600,
+      "height": 1000,
+      "headline": "同一 seed，回到同一首",
+      "claim_ids": ["claim-seed-reproducible"],
+      "render_mode": "DETERMINISTIC",
+      "capture_source_ids": [],
+      "platform_variants": []
+    },
+    {
+      "id": "quality-pipeline",
+      "order": 4,
+      "role": "trust",
+      "file": "04-quality-pipeline.png",
+      "width": 1600,
+      "height": 1000,
+      "headline": "品質不是黑盒，是一條看得見的管線",
+      "claim_ids": ["claim-quality-visible", "claim-selftest-81"],
+      "render_mode": "HYBRID",
+      "capture_source_ids": ["capture-studio-quality"],
+      "platform_variants": []
+    },
+    {
+      "id": "mix-and-delivery",
+      "order": 5,
+      "role": "control",
+      "file": "05-mix-and-delivery.png",
+      "width": 1600,
+      "height": 1000,
+      "headline": "讓用途進入混音，不只停在風格選單",
+      "claim_ids": ["claim-mix-control"],
+      "render_mode": "SCREENSHOT-LED",
+      "capture_source_ids": ["capture-studio-mixer", "capture-studio-creation"],
+      "platform_variants": []
+    },
+    {
+      "id": "creator-exports",
+      "order": 6,
+      "role": "delivery",
+      "file": "06-creator-exports.png",
+      "width": 1600,
+      "height": 1000,
+      "headline": "帶走音樂，也帶走後續製作的控制權",
+      "claim_ids": ["claim-creator-exports", "claim-royalty-free-qualified"],
+      "render_mode": "DETERMINISTIC",
+      "capture_source_ids": ["capture-studio-creation", "capture-studio-mixer"],
+      "platform_variants": []
+    },
+    {
+      "id": "local-workstation",
+      "order": 7,
+      "role": "architecture",
+      "file": "07-local-workstation.png",
+      "width": 1600,
+      "height": 1000,
+      "headline": "核心生成留在瀏覽器，架構邊界說清楚",
+      "claim_ids": ["claim-browser-local"],
+      "render_mode": "DETERMINISTIC",
+      "capture_source_ids": ["capture-live-workspace"],
+      "platform_variants": []
+    }
+  ],
+  "qa_summary": {
+    "status": "passed",
+    "reviewed_at": "2026-08-09T21:15:00+08:00",
+    "gates": {
+      "visual": "pass",
+      "product_accuracy": "pass",
+      "privacy": "pass",
+      "technical": "pass",
+      "campaign_consistency": "pass",
+      "portfolio_diversity": "not_applicable"
+    },
+    "platform_specifications": [
+      {"platform": "portfolio", "status": "not_applicable", "reason": "No publisher-specific dimensions were requested."},
+      {"platform": "github", "status": "not_applicable", "reason": "Delivered as repository-native showcase images rather than a platform placement with a fixed official size."}
+    ],
+    "open_findings": [],
+    "accepted_minor_findings": [
+      "The selftest 81/81 statement is explicitly presented as a repository record for v5.1.0; the campaign run did not rerun the four-to-five-minute browser selftest.",
+      "Local-generation copy remains qualified because the current cold start loads CDN resources."
+    ]
+  }
+}

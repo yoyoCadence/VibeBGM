@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "strongest_selling_points": [
+    {"feature_id": "feature-deterministic-seed", "user_value": "A creator can return to the same musical result instead of treating every generation as disposable.", "visual_proof": "Seed control plus a deterministic signal-path diagram and golden-regression evidence."},
+    {"feature_id": "feature-dual-engine", "user_value": "Fast exploration and deeper production are available in one browser workspace.", "visual_proof": "Live and Studio engine banners with representative controls."},
+    {"feature_id": "feature-quality-pipeline", "user_value": "The user can inspect why a track passes engineering checks instead of trusting a black-box quality label.", "visual_proof": "Music QA, Audio QA, candidates, and golden regression UI."},
+    {"feature_id": "feature-creator-exports", "user_value": "The generated idea can leave the tool as audio, stems, sections, or structured event data.", "visual_proof": "Exact export controls and a file-delivery composition."}
+  ],
+  "strongest_visual_proof": [
+    "The paired Live and Studio sections",
+    "The 12-style selector grids",
+    "Arrangement and quality visualizers",
+    "Mixer channels, MixTarget controls, and export buttons"
+  ],
+  "weakest_visual_areas": [
+    "Determinism is technically strong but visually abstract.",
+    "The static/no-required-backend architecture is invisible in the product UI.",
+    "Licensing boundaries need precise explanatory copy rather than a decorative badge."
+  ],
+  "strategically_important_non_screen_proof": [
+    "Seed + settings + engine version to event-hash relationship",
+    "Symbolic composition to OfflineAudioContext render pipeline",
+    "Local browser runtime boundary with current CDN qualification"
+  ],
+  "confusing_or_buried_differentiators": [
+    "Golden regression and candidate ranking sit deep in the Studio quality section.",
+    "MixTarget is powerful but easy to read as a generic preset dropdown.",
+    "The difference between MIDI-like JSON and a real .mid file needs explicit wording."
+  ],
+  "missing_or_weak_demo_states": [
+    "There is no repository-bundled marketing demo fixture with every high-value Studio report expanded.",
+    "The default initial state does not immediately show the full generation-to-export story."
+  ],
+  "low_value_lead_screens": [
+    "Settings modal by itself",
+    "Desktop pet selection by itself",
+    "Empty reference-comparison and empty history states"
+  ],
+  "recommended_story": "Start with the promise of a reproducible background-music workstation, reveal the Live-to-Studio workflow, prove breadth and deterministic quality, then finish with stems and production-ready delivery choices.",
+  "recommended_assets": [
+    {"role": "hero", "reason": "Explain seed-to-sound control with real UI proof in one fast scan."},
+    {"role": "feature", "feature_id": "feature-dual-engine", "reason": "Make the Live-versus-Studio mental model immediately legible."},
+    {"role": "feature", "feature_id": "feature-deterministic-seed", "reason": "Visualize the product's most defensible differentiator."},
+    {"role": "feature", "feature_id": "feature-quality-pipeline", "reason": "Turn technical QA into visible trust."},
+    {"role": "feature", "feature_id": "feature-creator-exports", "reason": "Show how the product fits a real creator handoff."},
+    {"role": "architecture", "feature_id": "feature-local-browser", "reason": "Close with the local browser workflow and its honest CDN boundary."}
+  ],
+  "claims_requiring_cautious_wording": [
+    "Offline availability",
+    "Royalty-free output",
+    "81/81 self-test state",
+    "Commercial readiness score",
+    "MP3 availability"
+  ],
+  "product_improvement_opportunities": [
+    "Add a safe showcase/demo-state control that expands the strongest Studio proof without changing user data.",
+    "Correct the legacy localized string that still describes Studio as nine HQ styles.",
+    "Clarify the distinction between local computation and CDN-dependent cold startup near the offline claim.",
+    "Give golden regression and seed reproducibility a more visible first-run explanation."
+  ]
+}

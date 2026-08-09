@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "art_direction_id": "seedline-signal-press-v1",
+  "name": "Seedline Signal Press",
+  "premise": "Express reproducible music-making as a seed pressed into an inspectable signal score, using the product's mint-on-charcoal workstation language so control, proof, and deliverables read as one continuous composition.",
+  "product_metaphor": "A deterministic signal press: one seed enters a measured score line, becomes arrangement and quality evidence, then separates into mix buses and export stems.",
+  "emotional_tone": ["precise", "kinetic", "creator-owned", "quietly futuristic", "trustworthy"],
+  "visual_signature": {
+    "dominant_mood": "A focused night-studio atmosphere where every glow marks a real signal, state, or proof point.",
+    "emotional_objective": "Make technical reproducibility feel empowering rather than clinical, and make delivery depth feel tangible rather than complicated.",
+    "creative_premise": "One seed travels through visible musical systems and leaves as creator-owned outputs.",
+    "product_metaphor": "seed-to-signal-to-stems",
+    "composition_language": "Wide editorial score lines, branching stem rails, and cropped interface modules arranged by the real product workflow; compositions change rhythm and scale rather than repeating one split layout.",
+    "color_character": "Near-black and midnight panels carry the field; the product's neon mint is reserved for active signal paths and verified states, with restrained violet for mood and amber only for regenerate or caution cues.",
+    "contrast_and_density": "High contrast at the primary proof and headline, quieter peripheral grids, and denser technical detail only where the asset message requires it.",
+    "graphic_motif": "A luminous seed node that advances along a waveform rail, duplicates into matching fingerprints, then branches into six mixer or export lanes.",
+    "typography_character": "Manrope-like geometric humanist headlines with strong sentence case; JetBrains Mono-like compact evidence labels, seed IDs, versions, hashes, and file formats.",
+    "material_and_texture": "Anodized audio-console surfaces, fine timing ticks, restrained phosphor grain, and crisp printed labels; no glass-card spectacle.",
+    "lighting_or_depth_logic": "Signal rails emit the only strong light and skim across dark console surfaces; depth comes from editorial overlap, calibrated shadow, and occlusion rather than fake device perspective.",
+    "spatial_or_camera_logic": "Mostly straight-on and wide, like reading a score or signal analyzer; occasional macro crops emphasize one control without turning the UI into a floating device.",
+    "UI_treatment": "Real UI remains pixel-faithful, receives only crop, scale, mask, border, shadow, and surrounding annotations, and is never redrawn by generation.",
+    "device_usage": "No laptop, phone, or generic browser mockup; use raw desktop UI crops and product-native panel edges.",
+    "illustration_or_generation_character": "Abstract sonogram topography and seed-wave interference with no text, icons, controls, instruments, or pseudo-interface elements.",
+    "motion_impression": "A pulse travelling left-to-right, dividing into synchronized rails and resolving into stable loop markers.",
+    "generation_style": "One generated abstract signal environment combined with deterministic typography, diagrams, and exact live UI captures."
+  },
+  "campaign_anchors": [
+    "Every asset must contain a meaningful seed, signal, bus, loop, or stem transformation tied to its claim.",
+    "Mint indicates active or verified product signal; it is not a general decorative wash.",
+    "All visible product UI comes from accepted live captures and remains exact.",
+    "Headline type stays human and creator-facing; proof labels stay monospaced and auditable.",
+    "Frames use the product's real panel geometry and radius language without pretending to be shipped screens."
+  ],
+  "asset_variation": [
+    "Hero may be environment-led while quality and mixer assets are proof-led.",
+    "Signal rails may be horizontal, mirrored, branching, or stacked according to the product mechanism.",
+    "Background may range from near-empty to dense sonogram texture, provided the proof stays legible.",
+    "UI crops may be panoramic, macro, or paired, but never forced into one repeated device angle.",
+    "Determinism and local-architecture assets may be diagram-led with only small exact UI anchors."
+  ],
+  "render_strategy": [
+    "HYBRID for expressive hero and quality evidence: generated abstract environment under deterministic type and exact UI overlays.",
+    "SCREENSHOT-LED for dual-engine and mixer proof: editorial crop, calibrated framing, and minimal annotation.",
+    "DETERMINISTIC for reproducibility, exports, and architecture: exact diagrams, copy, and repository-derived facts.",
+    "Purpose-built deterministic thumbnail with a large seed node, product name, and simplified UI proof."
+  ],
+  "must_preserve": [
+    "BGM STUDIO product name and current UI mark geometry",
+    "Exact captured labels, controls, style names, seed, version, and metrics inside real UI regions",
+    "The qualification that same-seed reproducibility depends on identical settings and engine version",
+    "The qualification that current cold startup still uses CDN resources",
+    "The distinction between MIDI-like JSON and a real .mid file"
+  ],
+  "avoid": [
+    "fake or regenerated product UI",
+    "floating laptop or phone mockups",
+    "generic blue-purple glass cards",
+    "cyberpunk city imagery",
+    "AI brain, magic wand, robot, or prompt-cloud metaphors",
+    "stock headphones, musicians, or studio photographs",
+    "decorative music notes unrelated to the workflow",
+    "unqualified offline, copyright, quality, or compatibility claims",
+    "repeating headline-left and screenshot-right composition across the campaign"
+  ],
+  "brand_basis": {
+    "repository_evidence": [
+      {"signal": "Mint active-state accent on near-black workstation panels", "sources": ["index.html", "output/product-marketing-assets/20260809-v5.1.0-13c60cf/raw-captures/studio-cinematic-creation.png"], "interpretation": "Use mint structurally for signal flow and verification."},
+      {"signal": "Manrope UI with JetBrains Mono technical values", "sources": ["index.html"], "interpretation": "Separate creator-facing outcomes from machine-verifiable evidence through type behavior."},
+      {"signal": "Waveform, arrangement, quality, and mixer surfaces", "sources": ["viz-core.js", "viz-studio.js", "app.jsx"], "interpretation": "Build campaign compositions as score lines and signal stages, not generic dashboards."},
+      {"signal": "Seed determinism and golden regression", "sources": ["studio/plan.js", "studio/golden.js", "studio/golden-hashes.json"], "interpretation": "Make one seed and matching fingerprints the recurring narrative device."}
+    ],
+    "product_traits": ["deterministic", "inspectable", "creator-controlled", "browser-native", "playfully technical"],
+    "user_constraints": ["Complete campaign requested in the product's primary Traditional Chinese language."],
+    "portfolio_contrast": ["No portfolio context was provided; direction explicitly avoids common floating-device, glass-card, blue-purple software campaign tropes."]
+  },
+  "portfolio_context": {
+    "status": "not_provided",
+    "projects_compared": [],
+    "differences_introduced": [
+      "Product workflow expressed as seed-to-signal score lines",
+      "Raw desktop UI crops instead of device mockups",
+      "Mint used as a functional signal rather than a broad gradient",
+      "Campaign rhythm alternates environment, proof, diagram, and delivery"
+    ]
+  },
+  "template_fatigue": {
+    "status": "passed",
+    "tested_assets": [
+      "hero.png",
+      "thumbnail.png",
+      "contact-sheet.png"
+    ],
+    "product_specific_reasons": [
+      "The central motif maps directly to seed determinism, waveform rendering, buses, and stems.",
+      "The composition sequence depends on the product's Live-to-Studio workflow and quality regression model."
+    ]
+  },
+  "platform_adaptation_notes": [
+    "Portfolio and GitHub landscapes keep the full score-line motion and readable UI proof.",
+    "The thumbnail removes most copy and reduces the signal path to seed, product name, and one interface module.",
+    "Any later portrait or social target must recompose the rail into a vertical stem stack rather than crop blindly."
+  ],
+  "recommended_render_modes": ["HYBRID", "SCREENSHOT-LED", "DETERMINISTIC"],
+  "style_version": 1
+}

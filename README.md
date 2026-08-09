@@ -1,38 +1,69 @@
 # BGM Studio — 生成式背景音樂工作站
 
-> 純瀏覽器、離線可用、以**亂數種子完全決定論**驅動的程序化背景音樂產生器。
+> 純瀏覽器、核心生成與算繪在本機完成、以**亂數種子完全決定論**驅動的程序化背景音樂產生器。
 > 內建即時合成引擎(12 種風格,稱「Live」)＋ 商業級品質管線(稱「Studio」,12 種 HQ 風格),
 > 支援匯入音檔/影片做變調重混、WAV/MP3/分軌/JSON 匯出,以及可量化、可回歸、可自動修正的音樂品質系統。
+> 核心工作流程不需後端或雲端算力；目前冷啟動仍會從 CDN 載入 React、Babel、lamejs 與字型資源。
 
 **Repository:** <https://github.com/yoyoCadence/VibeBGM> · 引擎版本 **v5.1.0** · 自測 **81/81** · 部署目標:GitHub Pages(見 [部署](#部署github-pages))
 **專案治理:** [AGENTS.md](AGENTS.md)(協作契約與修改規則)· [tasks.md](tasks.md)(execution backlog)· [task.md](task.md)(prototype 開發日誌)· [test-plan.md](test-plan.md)(發版門檻)
+
+<p align="center">
+  <a href="showcase/01-hero.png">
+    <img src="showcase/hero.png" alt="BGM Studio：把一顆 seed 做成可交付的背景音樂" width="100%">
+  </a>
+</p>
 
 ---
 
 ## 目錄
 
-1. [專案目標](#專案目標)
-2. [核心特色](#核心特色)
-3. [系統架構與實作邏輯](#系統架構與實作邏輯)
-4. [檔案結構](#檔案結構)
-5. [兩套引擎](#兩套引擎)
-6. [品質系統(Pro v3)](#品質系統pro-v3)
-7. [混音目標 MixTarget](#混音目標-mixtarget)
-8. [素材 / 授權模型](#素材--授權模型)
-9. [執行與使用](#執行與使用)
-10. [測試](#測試)
-11. [⚠️ 重要注意事項](#️-重要注意事項)
-12. [部署(GitHub Pages)](#部署github-pages)
-13. [更新紀錄 Changelog](#更新紀錄-changelog)
-14. [未來規劃路線 Roadmap](#未來規劃路線-roadmap)
-15. [技術棧與相依](#技術棧與相依)
-16. [名詞對照](#名詞對照)
+1. [產品展示](#產品展示)
+2. [專案目標](#專案目標)
+3. [核心特色](#核心特色)
+4. [系統架構與實作邏輯](#系統架構與實作邏輯)
+5. [檔案結構](#檔案結構)
+6. [兩套引擎](#兩套引擎)
+7. [品質系統(Pro v3)](#品質系統pro-v3)
+8. [混音目標 MixTarget](#混音目標-mixtarget)
+9. [素材 / 授權模型](#素材--授權模型)
+10. [執行與使用](#執行與使用)
+11. [測試](#測試)
+12. [⚠️ 重要注意事項](#️-重要注意事項)
+13. [部署(GitHub Pages)](#部署github-pages)
+14. [更新紀錄 Changelog](#更新紀錄-changelog)
+15. [未來規劃路線 Roadmap](#未來規劃路線-roadmap)
+16. [技術棧與相依](#技術棧與相依)
+17. [名詞對照](#名詞對照)
+
+---
+
+## 產品展示
+
+BGM Studio 的工作流從一顆可重現的 seed 出發：先用 Live 快速找方向，再用 Studio 深化編曲、檢查品質、控制混音，最後交付可繼續製作的音訊與事件資料。
+
+<table>
+  <tr>
+    <td width="50%"><a href="showcase/02-dual-engine.png"><img src="showcase/02-dual-engine.png" alt="先用 Live 找方向，再用 Studio 做到底"></a></td>
+    <td width="50%"><a href="showcase/03-determinism.png"><img src="showcase/03-determinism.png" alt="同一 seed，回到同一首"></a></td>
+  </tr>
+  <tr>
+    <td><a href="showcase/04-quality-pipeline.png"><img src="showcase/04-quality-pipeline.png" alt="品質是一條看得見的管線"></a></td>
+    <td><a href="showcase/05-mix-and-delivery.png"><img src="showcase/05-mix-and-delivery.png" alt="讓用途進入混音"></a></td>
+  </tr>
+  <tr>
+    <td><a href="showcase/06-creator-exports.png"><img src="showcase/06-creator-exports.png" alt="帶走音樂與後續製作控制權"></a></td>
+    <td><a href="showcase/07-local-workstation.png"><img src="showcase/07-local-workstation.png" alt="核心生成留在瀏覽器，架構邊界說清楚"></a></td>
+  </tr>
+</table>
+
+完整素材可查看 [campaign contact sheet](showcase/contact-sheet.png)；可驗證的功能宣稱、畫面來源與 QA 結果記錄於 [campaign metadata](showcase/campaign.json)。
 
 ---
 
 ## 專案目標
 
-打造一個**不需後端、不需 AI 大模型、不需任何雲端**,就能在瀏覽器裡產生「可商用級」背景音樂的工具。設計原則:
+打造一個**不需後端、不需 AI 大模型、不需雲端算力**,就能在瀏覽器裡產生「可商用級」背景音樂的工具。設計原則:
 
 - **決定論優先(deterministic-first)**:相同設定 + 相同種子 + 相同引擎版本 → 完全相同的音樂與事件資料。可重現、可版本控管、可回歸測試。
 - **品質可量測、可重複、可改善**:音樂好不好聽不只靠耳朵,而是有 `MusicQualityReport` / `AudioQAReport` 量化指標、黃金種子回歸、自動修正評論家(Critic)。
@@ -149,6 +180,7 @@ studio/
   studio.js           Orchestrator + 預設 + 播放 + 匯出 + 測試 → BGMStudio / BGM_PRESETS
 samples/              34 個取樣包(24 音高樂器 + 10 鼓組,決定論建模 WAV + MANIFEST)
 pets/                 寵物 sprite(otter/fox/cat/corgi/rabbit,catalog + manifest + sheet)
+showcase/             產品行銷 campaign：7 張素材、縮圖、contact sheet、manifest 與證據 metadata
 tests/                selftest.spec.js(Playwright)· abtest.html(盲測)· regen-golden.html(基準再生)· melody-rules-test.html
 server/               可選:AI 提示後端代理(Cloudflare Worker / Vercel·Netlify / Node 三選一,金鑰只在伺服器)
 .github/workflows/    selftest.yml — CI:serve → Playwright selftest → JUnit

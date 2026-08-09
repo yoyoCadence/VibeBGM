@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "source_revision": "13c60cf",
+  "claims": [
+    {
+      "claim_id": "claim-seed-reproducible",
+      "claim": "相同設定、seed 與引擎版本會重現相同的 Studio 事件輸出。",
+      "claim_type": "capability",
+      "status": "verified",
+      "evidence_strength": "high",
+      "allowed_wording": "同一 seed，回到同一首；需保留相同設定與引擎版本。",
+      "prohibited_stronger_wording": "任何裝置、任何版本都逐位元相同的音訊。",
+      "evidence": [
+        {"path": "studio/studio.js", "kind": "implementation-and-test", "note": "ENGINE_VERSION metadata, event hashing, and same-seed deterministic assertions."},
+        {"path": "studio/golden.js", "kind": "regression", "note": "Fixed seed snapshots and event-hash comparison."}
+      ],
+      "qualifiers": ["Requires identical settings and BGMStudio.ENGINE_VERSION."],
+      "runtime_verification_status": "repository_tested",
+      "used_by_assets": ["hero", "determinism"]
+    },
+    {
+      "claim_id": "claim-dual-engine",
+      "claim": "Live 提供即時合成試聽，Studio 提供離線算繪、品質檢查與進階交付。",
+      "claim_type": "capability",
+      "status": "verified",
+      "evidence_strength": "high",
+      "allowed_wording": "先用 Live 快速試聽，再用 Studio 深入算繪與交付。",
+      "prohibited_stronger_wording": "兩套引擎的音訊品質在所有瀏覽器皆達商業母帶標準。",
+      "evidence": [
+        {"path": "audio-engine.js", "kind": "implementation", "note": "Real-time Web Audio scheduling and synthesis."},
+        {"path": "studio/studio.js", "kind": "implementation", "note": "Offline render, QA, playback, and export orchestration."},
+        {"path": "app.jsx", "kind": "ui", "note": "Separate Live and Studio engine zones and controls."}
+      ],
+      "qualifiers": [],
+      "runtime_verification_status": "implementation_verified",
+      "used_by_assets": ["hero", "dual-engine"]
+    },
+    {
+      "claim_id": "claim-12x12-styles",
+      "claim": "介面提供 12 種 Live 風格與 12 種 Studio HQ preset。",
+      "claim_type": "quantitative-capability",
+      "status": "verified",
+      "evidence_strength": "high",
+      "allowed_wording": "12 種 Live 風格 × 12 種 Studio HQ preset。",
+      "prohibited_stronger_wording": "24 種彼此完全不同的生成模型。",
+      "evidence": [
+        {"path": "styles-data.js", "kind": "implementation", "note": "BGM_STYLES contains 12 user-facing Live styles."},
+        {"path": "studio/studio.js", "kind": "implementation", "note": "BGM_PRESETS contains 12 Studio presets."},
+        {"path": "studio/golden.js", "kind": "regression", "note": "ALL_PRESETS enumerates the 12 Studio presets."}
+      ],
+      "qualifiers": ["Live styles and Studio presets are two separate libraries, not a single count of 24 models."],
+      "runtime_verification_status": "implementation_verified",
+      "used_by_assets": ["dual-engine"]
+    },
+    {
+      "claim_id": "claim-quality-visible",
+      "claim": "Studio 將音樂結構品質與訊號品質分成可檢視的雙報告，並提供 critics、候選排名與 golden regression。",
+      "claim_type": "capability",
+      "status": "verified",
+      "evidence_strength": "high",
+      "allowed_wording": "品質不是黑盒：Music QA、Audio QA、critics 與 golden regression 都可檢視。",
+      "prohibited_stronger_wording": "品質分數保證每首歌都受到所有聽眾喜愛。",
+      "evidence": [
+        {"path": "studio/quality.js", "kind": "implementation", "note": "Music quality metrics and thresholds."},
+        {"path": "studio/qa.js", "kind": "implementation", "note": "Signal-layer AudioQA report."},
+        {"path": "studio/critics.js", "kind": "implementation", "note": "MelodyCritic and GrooveCritic fixes."},
+        {"path": "studio/golden.js", "kind": "implementation", "note": "Candidate ranking and seed regression."}
+      ],
+      "qualifiers": ["Scores are engineering quality signals, not a guarantee of subjective taste."],
+      "runtime_verification_status": "implementation_verified",
+      "used_by_assets": ["quality-pipeline"]
+    },
+    {
+      "claim_id": "claim-creator-exports",
+      "claim": "Studio 可匯出 WAV、MP3、stems、段落區域與 JSON；Live 可匯出 WAV 與 MP3。",
+      "claim_type": "capability",
+      "status": "verified",
+      "evidence_strength": "high",
+      "allowed_wording": "從試聽到 WAV、MP3、分軌與事件 JSON 交付。",
+      "prohibited_stronger_wording": "支援完整 MIDI 檔匯出。",
+      "evidence": [
+        {"path": "app.jsx", "kind": "ui-and-implementation", "note": "Export buttons and handlers for WAV, MP3, stems, regions, and JSON."},
+        {"path": "studio/studio.js", "kind": "implementation", "note": "Export methods and render paths."}
+      ],
+      "qualifiers": ["MP3 requires the current lamejs dependency; JSON is MIDI-like event data, not a .mid file."],
+      "runtime_verification_status": "repository_tested",
+      "used_by_assets": ["creator-exports"]
+    },
+    {
+      "claim_id": "claim-mix-control",
+      "claim": "Studio 提供六匯流排混音與五種用途導向 MixTarget。",
+      "claim_type": "quantitative-capability",
+      "status": "verified",
+      "evidence_strength": "high",
+      "allowed_wording": "六匯流排 × 五種 MixTarget，讓背景音樂更貼近使用情境。",
+      "prohibited_stronger_wording": "自動符合所有串流平台的母帶規範。",
+      "evidence": [
+        {"path": "studio/mix.js", "kind": "implementation", "note": "Drums, bass, music, lead, FX, and master routing."},
+        {"path": "studio/mixtargets.js", "kind": "implementation", "note": "Five named target profiles with loudness, width, EQ, and ceiling settings."}
+      ],
+      "qualifiers": ["MixTarget profiles are application presets, not platform certification."],
+      "runtime_verification_status": "implementation_verified",
+      "used_by_assets": ["mix-and-delivery"]
+    },
+    {
+      "claim_id": "claim-browser-local",
+      "claim": "核心音樂生成與參考特徵分析在瀏覽器執行，不需要應用後端。",
+      "claim_type": "architecture",
+      "status": "qualified",
+      "evidence_strength": "high",
+      "allowed_wording": "核心生成在瀏覽器完成、無必需後端；目前冷啟動仍依賴 CDN 資源。",
+      "prohibited_stronger_wording": "完全離線、完全自足、沒有任何網路依賴。",
+      "evidence": [
+        {"path": "index.html", "kind": "runtime-configuration", "note": "Static application loads browser-side engines and CDN dependencies."},
+        {"path": "studio/reference.js", "kind": "implementation", "note": "Reference feature analysis executes client-side."},
+        {"path": "README.md", "kind": "current-limitation", "note": "Documents the current CDN and production-build limitation."}
+      ],
+      "qualifiers": ["Cold startup currently depends on CDN-hosted libraries and fonts.", "Optional AI prompt parsing is separate from the core procedural generator."],
+      "runtime_verification_status": "implementation_verified",
+      "used_by_assets": ["local-workstation"]
+    },
+    {
+      "claim_id": "claim-royalty-free-qualified",
+      "claim": "Repository contracts label engine-generated output as royalty-free, while imported or replacement samples remain subject to their own licenses.",
+      "claim_type": "licensing",
+      "status": "qualified",
+      "evidence_strength": "medium",
+      "allowed_wording": "引擎輸出標示為 royalty-free；外部素材仍須依各自授權使用。",
+      "prohibited_stronger_wording": "任何匯入素材或任何司法管轄區皆保證零版權風險。",
+      "evidence": [
+        {"path": "studio/studio.js", "kind": "license-metadata", "note": "Every preset includes the engine-output license note."},
+        {"path": "studio/render.js", "kind": "export-metadata", "note": "Rendered output records engine and sample license information."},
+        {"path": "studio/assets.js", "kind": "asset-contract", "note": "Sample assets require explicit license metadata."}
+      ],
+      "qualifiers": ["External, imported, or user-replaced samples must be independently licensed."],
+      "runtime_verification_status": "metadata_verified",
+      "used_by_assets": ["creator-exports"]
+    },
+    {
+      "claim_id": "claim-selftest-81",
+      "claim": "目前 repository 記錄引擎 v5.1.0 的頁內 self-test 為 81/81。",
+      "claim_type": "quantitative-quality",
+      "status": "qualified",
+      "evidence_strength": "medium",
+      "allowed_wording": "Repository 記錄：v5.1.0 self-test 81/81。",
+      "prohibited_stronger_wording": "通過所有瀏覽器、所有平台與所有安全測試。",
+      "evidence": [
+        {"path": "README.md", "kind": "maintainer-verification", "note": "Records 81/81 on 2026-08-09."},
+        {"path": "tests/selftest.spec.js", "kind": "test-harness", "note": "Playwright waits for and asserts the full browser self-test report."}
+      ],
+      "qualifiers": ["This is the repository's current documented test state, not a universal compatibility or security certification."],
+      "runtime_verification_status": "documented_not_rerun_for_campaign",
+      "used_by_assets": ["quality-pipeline"]
+    }
+  ],
+  "rejected_claims": [
+    {"claim": "完全離線可用且不需要任何網路資源。", "reason": "Cold startup currently loads React, Babel, lamejs, and fonts from CDNs."},
+    {"claim": "AI 生成音樂。", "reason": "The music engine is procedural; AI is only an optional prompt-parsing path."},
+    {"claim": "支援 .mid 匯出。", "reason": "The repository exports MIDI-like JSON events, while true .mid export remains backlog."},
+    {"claim": "已公開部署。", "reason": "Deployment is still a backlog item."},
+    {"claim": "商業母帶品質保證。", "reason": "Quality reports are engineering gates and the current product remains a mature prototype."}
+  ]
+}
