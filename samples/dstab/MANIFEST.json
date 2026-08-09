@@ -1,0 +1,51 @@
+{
+  "id": "dstab",
+  "name": "DnB Stab",
+  "family": "synth",
+  "engineInst": "dstab",
+  "sampleRate": 32000,
+  "bitDepth": 16,
+  "channels": 1,
+  "license": {
+    "type": "CC0-ready",
+    "current": "generated-physical-model",
+    "note": "Deterministic band-limited additive model (zero-aliasing), royalty-free. Replace with CC0 recordings by keeping filenames or editing zones[].url."
+  },
+  "dropIn": {
+    "source": "Freesound CC0: 'synth stab'",
+    "instructions": "Sustained/struck notes at the listed roots; keep filenames or edit zones[].url + root."
+  },
+  "zones": [
+    {
+      "url": "samples/dstab/dstab_C3.wav",
+      "root": 48,
+      "lo": 0,
+      "hi": 54,
+      "loopable": false,
+      "peakDbfs": -3
+    },
+    {
+      "url": "samples/dstab/dstab_C4.wav",
+      "root": 60,
+      "lo": 55,
+      "hi": 66,
+      "loopable": false,
+      "peakDbfs": -3
+    },
+    {
+      "url": "samples/dstab/dstab_C5.wav",
+      "root": 72,
+      "lo": 67,
+      "hi": 127,
+      "loopable": false,
+      "peakDbfs": -3
+    }
+  ],
+  "adsr": {
+    "a": 0.002,
+    "d": 0.12,
+    "s": 0.3,
+    "r": 0.12
+  },
+  "pitchRandCents": 3
+}

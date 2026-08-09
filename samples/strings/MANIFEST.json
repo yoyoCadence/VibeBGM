@@ -1,0 +1,27 @@
+{
+  "id": "strings",
+  "name": "Cinematic Strings (ensemble)",
+  "family": "strings",
+  "engineInst": "strings",
+  "sampleRate": 32000,
+  "bitDepth": 16,
+  "channels": 1,
+  "license": {
+    "type": "CC0-ready",
+    "current": "generated-physical-model",
+    "note": "Deterministic additive-synthesis string ensemble (band-limited, zero-aliasing), royalty-free. Replace with VSCO 2 CE / Sonatina (CC0) string notes by keeping these filenames or updating zones[].url."
+  },
+  "dropIn": {
+    "source": "VSCO 2 Community Edition / Sonatina Symphonic Orchestra (CC0)",
+    "instructions": "Use clean sustained string section notes at C2/C3/C4/C5/C6; keep gp-style filenames or edit zones[].url + root."
+  },
+  "zones": [
+    { "url": "samples/strings/str_C2.wav", "root": 36, "lo": 0,  "hi": 41,  "loopable": false, "peakDbfs": -3.0 },
+    { "url": "samples/strings/str_C3.wav", "root": 48, "lo": 42, "hi": 54,  "loopable": false, "peakDbfs": -3.0 },
+    { "url": "samples/strings/str_C4.wav", "root": 60, "lo": 55, "hi": 66,  "loopable": false, "peakDbfs": -3.0 },
+    { "url": "samples/strings/str_C5.wav", "root": 72, "lo": 67, "hi": 77,  "loopable": false, "peakDbfs": -3.0 },
+    { "url": "samples/strings/str_C6.wav", "root": 84, "lo": 78, "hi": 127, "loopable": false, "peakDbfs": -3.0 }
+  ],
+  "adsr": { "a": 0.18, "d": 0.3, "s": 0.9, "r": 0.5 },
+  "pitchRandCents": 3
+}

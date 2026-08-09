@@ -1,0 +1,51 @@
+{
+  "id": "adrone",
+  "name": "Ambient Sub Drone",
+  "family": "subbass",
+  "engineInst": "adrone",
+  "sampleRate": 32000,
+  "bitDepth": 16,
+  "channels": 1,
+  "license": {
+    "type": "CC0-ready",
+    "current": "generated-physical-model",
+    "note": "Deterministic band-limited additive model (zero-aliasing), royalty-free. Replace with CC0 recordings by keeping filenames or editing zones[].url."
+  },
+  "dropIn": {
+    "source": "Freesound CC0: 'drone' / 'sub texture'",
+    "instructions": "Bass notes at C1/C2/C3; keep filenames or edit zones[].url + root."
+  },
+  "zones": [
+    {
+      "url": "samples/adrone/adrone_C1.wav",
+      "root": 24,
+      "lo": 0,
+      "hi": 30,
+      "loopable": false,
+      "peakDbfs": -3
+    },
+    {
+      "url": "samples/adrone/adrone_C2.wav",
+      "root": 36,
+      "lo": 31,
+      "hi": 42,
+      "loopable": false,
+      "peakDbfs": -3
+    },
+    {
+      "url": "samples/adrone/adrone_C3.wav",
+      "root": 48,
+      "lo": 43,
+      "hi": 127,
+      "loopable": false,
+      "peakDbfs": -3
+    }
+  ],
+  "adsr": {
+    "a": 0.8,
+    "d": 0.4,
+    "s": 0.95,
+    "r": 1
+  },
+  "pitchRandCents": 2
+}

@@ -1,0 +1,32 @@
+{
+  "id": "housekit",
+  "name": "House Drum Machine",
+  "family": "drums",
+  "engineInst": "housekit",
+  "sampleRate": 32000,
+  "bitDepth": 16,
+  "channels": 1,
+  "license": {
+    "type": "CC0-ready",
+    "current": "generated-physical-model",
+    "note": "Deterministic synthesized drum one-shots, royalty-free. Replace with CC0 drum one-shots by keeping filenames or editing drums[type] paths."
+  },
+  "dropIn": {
+    "source": "Freesound CC0 drum one-shots (kick/snare/hat per type)",
+    "instructions": "One WAV per drum type; keep filenames or edit drums[type] paths."
+  },
+  "drums": {
+    "kick": "samples/drumkits/housekit/kick.wav",
+    "ohat": "samples/drumkits/housekit/ohat.wav",
+    "clap": "samples/drumkits/housekit/clap.wav",
+    "hat": "samples/drumkits/housekit/hat.wav",
+    "snare": "samples/drumkits/housekit/snare.wav",
+    "tom": "samples/drumkits/housekit/tom.wav"
+  },
+  "adsr": {
+    "a": 0.001,
+    "d": 0.05,
+    "s": 1,
+    "r": 0.02
+  }
+}

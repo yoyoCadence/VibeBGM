@@ -1,0 +1,10 @@
+{
+  "schema": "bgm-pet-catalog/1",
+  "pets": [
+    { "id": "otter",  "name": "Beat Otter",  "label_zh": "水獺",   "label_en": "Otter",  "label_ja": "カワウソ" },
+    { "id": "fox",    "name": "Beat Fox",    "label_zh": "狐狸",   "label_en": "Fox",    "label_ja": "キツネ" },
+    { "id": "cat",    "name": "Beat Tux",    "label_zh": "賓士貓", "label_en": "Cat",    "label_ja": "ネコ" },
+    { "id": "corgi",  "name": "Beat Corgi",  "label_zh": "柯基",   "label_en": "Corgi",  "label_ja": "コーギー" },
+    { "id": "rabbit", "name": "Beat Bunny",  "label_zh": "垂耳兔", "label_en": "Bunny",  "label_ja": "うさぎ" }
+  ]
+}

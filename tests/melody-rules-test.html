@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Melody Rules — Stage 1 驗證</title>
+<style>
+  body{margin:0;background:#11131a;color:#e7e9ee;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;padding:24px}
+  h1{font-size:18px;margin:0 0 4px}
+  .sub{color:#8b90a0;margin:0 0 18px}
+  table{border-collapse:collapse;width:100%;max-width:920px;margin:0 0 22px}
+  th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #262a36}
+  th{color:#9aa0b4;font-weight:600}
+  .ok{color:#5fd17a}.bad{color:#ff6b6b}.dim{color:#6b7080}
+  .pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px}
+  .pill.ok{background:rgba(95,209,122,.15)}.pill.bad{background:rgba(255,107,107,.15)}
+  .big{font-size:15px;margin:18px 0 8px;color:#cfd3df}
+  code{color:#c9b6ff}
+</style>
+</head>
+<body>
+<h1>旋律規則庫 — Stage 1 引擎驗證</h1>
+<p class="sub">不帶 melodyRules → 12 風格事件雜湊須與 golden 基準逐位元相同。帶 melodyRules → 決定論且確實改變旋律。</p>
+<div id="out"></div>
+
+<script src="../styles-data.js"></script>
+<script src="../studio/studio.js"></script>
+<script src="../studio/plan.js"></script>
+<script src="../studio/melody-rules.js"></script>
+<script src="../studio/composition.js"></script>
+<script src="../studio/quality.js"></script>
+<script>
+(async function () {
+  const baseline = await fetch('../studio/golden-hashes.json').then((r) => r.json());
+  const T = window.BGMTheory;
+  const ALL = ['lofi_cozy','cinematic_epic','jazz_lounge','ambient_drift','house_groove','synthwave_drive','trap_night','dnb_runner','bossa_cafe','classical_grand','corporate_bright','chiptune_8bit'];
+
+  function hashEvents(perf) {
+    const s = JSON.stringify(perf.events.map((e) => [+e.tSec.toFixed(3), e.midi || e.drumType, +e.vel.toFixed(2), e.bus]));
+    let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(16);
+  }
+  // reproduce buildOne's symbolic chain (compose → critics → perform)
+  function build(settings) {
+    const plan = window.BGMSongPlan.build(settings);
+    const comp = window.BGMComposition.compose(plan);
+    window.BGMQuality.MelodyCritic.fix(plan, comp);
+    window.BGMQuality.GrooveCritic.fix(plan, comp);
+    const perf = window.BGMPerformance.perform(plan, comp);
+    const quality = window.BGMQuality.analyzeMusic(plan, comp);
+    return { plan, comp, perf, quality, hash: hashEvents(perf) };
+  }
+
+  const esc = (s) => String(s);
+  let html = '';
+
+  // ---- Test 1: golden bit-identical without rules ----
+  html += '<div class="big">① 不帶 melodyRules → golden 逐位元不變</div>';
+  html += '<table><tr><th>preset</th><th>baseline</th><th>current</th><th>結果</th></tr>';
+  let allMatch = true;
+  ALL.forEach((preset) => {
+    const cur = build({ preset, seed: 4242, loopSec: 32 }).hash;
+    const base = baseline.hashes[preset];
+    const ok = cur === base; if (!ok) allMatch = false;
+    html += `<tr><td>${preset}</td><td class="dim">${base}</td><td>${cur}</td><td class="${ok?'ok':'bad'}">${ok?'✓ 相同':'✗ 改變'}</td></tr>`;
+  });
+  html += '</table>';
+  html += `<div class="big">小結:<span class="pill ${allMatch?'ok':'bad'}">${allMatch?'12/12 逐位元相同 — golden 未破':'有風格改變 — 違反相容契約!'}</span></div>`;
+
+  // ---- Test 2: determinism with rules ----
+  html += '<div class="big">② 帶 melodyRules(pleasant)→ 決定論 + 確實改變</div>';
+  html += '<table><tr><th>preset</th><th>unruled</th><th>ruled #1</th><th>ruled #2</th><th>決定論</th><th>有改變</th></tr>';
+  let detOK = true, changedCount = 0;
+  const rules = window.BGMMelodyRules.defaultsFor('pleasant');
+  ALL.forEach((preset) => {
+    const un = build({ preset, seed: 4242, loopSec: 32 }).hash;
+    const r1 = build({ preset, seed: 4242, loopSec: 32, melodyRules: JSON.parse(JSON.stringify(rules)) }).hash;
+    const r2 = build({ preset, seed: 4242, loopSec: 32, melodyRules: JSON.parse(JSON.stringify(rules)) }).hash;
+    const det = r1 === r2; if (!det) detOK = false;
+    const changed = r1 !== un; if (changed) changedCount++;
+    html += `<tr><td>${preset}</td><td class="dim">${un}</td><td>${r1}</td><td>${r2}</td><td class="${det?'ok':'bad'}">${det?'✓':'✗'}</td><td class="${changed?'ok':'dim'}">${changed?'✓ 改變':'— 同'}</td></tr>`;
+  });
+  html += '</table>';
+  html += `<div class="big">小結:決定論 <span class="pill ${detOK?'ok':'bad'}">${detOK?'全部一致':'不一致!'}</span> &nbsp; 旋律改變 <span class="pill ${changedCount>=10?'ok':'bad'}">${changedCount}/12 風格</span></div>`;
+
+  // ---- Test 3: musical sanity (in-scale, register, cadence) ----
+  html += '<div class="big">③ 樂理健全度(pleasant,lofi seed 4242)</div>';
+  const o = build({ preset: 'lofi_cozy', seed: 4242, loopSec: 32, melodyRules: JSON.parse(JSON.stringify(rules)) });
+  const lead = o.comp.lead.slice().sort((a,b)=>a.beat-b.beat);
+  const scale = T.SCALES[o.plan.scaleName] || T.SCALES.dorian;
+  const set = new Set(scale.map((x)=>((x%12)+12)%12));
+  const inScale = lead.filter((n)=>set.has((((n.midi-o.plan.rootMidi)%12)+12)%12)).length;
+  const iv=[]; for(let i=1;i<lead.length;i++) iv.push(Math.abs(lead[i].midi-lead[i-1].midi));
+  const stepRatio = iv.length ? iv.filter((x)=>x<=2).length/iv.length : 0;
+  const leapRatio = iv.length ? iv.filter((x)=>x>7).length/iv.length : 0;
+  const avg = lead.reduce((s,n)=>s+n.midi,0)/lead.length;
+  const lastPC = (((lead[lead.length-1].midi - o.plan.rootMidi)%12)+12)%12;
+  const q = o.quality;
+  const rows = [
+    ['音符數', lead.length, lead.length>0],
+    ['全在音階內', `${inScale}/${lead.length}`, inScale===lead.length],
+    ['級進比例(≤2 半音)', (stepRatio*100).toFixed(0)+'%', stepRatio>=0.55],
+    ['大跳比例(>7 半音)', (leapRatio*100).toFixed(0)+'%', leapRatio<=0.12],
+    ['平均音高(54–80)', avg.toFixed(1), avg>=54&&avg<=80],
+    ['結尾落主音(pc=0)', lastPC, lastPC===0],
+    ['motifScore', q.motifScore, q.motifScore>=0.55],
+    ['harmonicStabilityScore', q.harmonicStabilityScore, q.harmonicStabilityScore>=0.9],
+    ['commercialReadinessScore', q.commercialReadinessScore, q.commercialReadinessScore>=0.6],
+  ];
+  html += '<table><tr><th>指標</th><th>值</th><th>判定</th></tr>';
+  rows.forEach(([k,v,ok])=>{ html += `<tr><td>${k}</td><td>${esc(v)}</td><td class="${ok?'ok':'bad'}">${ok?'✓':'✗'}</td></tr>`; });
+  html += '</table>';
+
+  // ---- Test 4: Stage-2 presets (period / sequence) ----
+  html += '<div class="big">④ Stage 2 套組(問答句 / 模進)— 決定論 + 樂理健全</div>';
+  html += '<table><tr><th>preset</th><th>決定論</th><th>全在音階</th><th>結尾主音</th><th>級進%</th><th>canon音</th><th>motif</th><th>commercial</th></tr>';
+  let stage2OK = true;
+  ['pleasant','classical','pop','epic','canon'].forEach((name) => {
+    const rl = window.BGMMelodyRules.defaultsFor(name);
+    const A = build({ preset: 'lofi_cozy', seed: 4242, loopSec: 32, melodyRules: JSON.parse(JSON.stringify(rl)) });
+    const B = build({ preset: 'lofi_cozy', seed: 4242, loopSec: 32, melodyRules: JSON.parse(JSON.stringify(rl)) });
+    const det = A.hash === B.hash;
+    const all = A.comp.lead.slice().sort((a,b)=>a.beat-b.beat);
+    const canonN = all.filter((n)=>n.voice==='canon').length;
+    const ld = all.filter((n)=>n.voice!=='canon');
+    const setp = new Set((T.SCALES[A.plan.scaleName]||T.SCALES.dorian).map((x)=>((x%12)+12)%12));
+    const inAll = all.every((n)=>setp.has((((n.midi-A.plan.rootMidi)%12)+12)%12));
+    const lastTonic = ((((ld[ld.length-1].midi - A.plan.rootMidi)%12)+12)%12) === 0;
+    const ivv=[]; for(let i=1;i<ld.length;i++) ivv.push(Math.abs(ld[i].midi-ld[i-1].midi));
+    const sr = ivv.length ? ivv.filter((x)=>x<=2).length/ivv.length : 0;
+    const canonOk = name==='canon' ? canonN>0 : canonN===0;
+    const ok = det && inAll && lastTonic && canonOk; if(!ok) stage2OK=false;
+    html += `<tr><td>${name}</td><td class="${det?'ok':'bad'}">${det?'✓':'✗'}</td><td class="${inAll?'ok':'bad'}">${inAll?'✓':'✗'}</td><td class="${lastTonic?'ok':'bad'}">${lastTonic?'✓':'✗'}</td><td>${(sr*100).toFixed(0)}%</td><td class="${canonOk?'ok':'bad'}">${canonN}</td><td>${A.quality.motifScore}</td><td>${A.quality.commercialReadinessScore}</td></tr>`;
+  });
+  html += '</table>';
+  html += `<div class="big">小結:<span class="pill ${stage2OK?'ok':'bad'}">${stage2OK?'4/4 套組決定論且樂理健全':'有問題'}</span></div>`;
+
+  const overall = allMatch && detOK && changedCount>=10 && stage2OK;
+  html = `<div class="big">整體:<span class="pill ${overall?'ok':'bad'}">${overall?'✓ Stage 1 通過':'✗ 有問題'}</span></div>` + html;
+  document.getElementById('out').innerHTML = html;
+  window.__stage1 = { allMatch, detOK, changedCount, stage2OK, sanity: rows };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "id": "dnbkit",
+  "name": "Drum & Bass Breakbeat",
+  "family": "drums",
+  "engineInst": "dnbkit",
+  "sampleRate": 32000,
+  "bitDepth": 16,
+  "channels": 1,
+  "license": {
+    "type": "CC0-ready",
+    "current": "generated-physical-model",
+    "note": "Deterministic synthesized drum one-shots, royalty-free. Replace with CC0 drum one-shots by keeping filenames or editing drums[type] paths."
+  },
+  "dropIn": {
+    "source": "Freesound CC0 drum one-shots (kick/snare/hat per type)",
+    "instructions": "One WAV per drum type; keep filenames or edit drums[type] paths."
+  },
+  "drums": {
+    "kick": "samples/drumkits/dnbkit/kick.wav",
+    "snare": "samples/drumkits/dnbkit/snare.wav",
+    "clap": "samples/drumkits/dnbkit/clap.wav",
+    "hat": "samples/drumkits/dnbkit/hat.wav",
+    "tom": "samples/drumkits/dnbkit/tom.wav"
+  },
+  "adsr": {
+    "a": 0.001,
+    "d": 0.05,
+    "s": 1,
+    "r": 0.02
+  }
+}

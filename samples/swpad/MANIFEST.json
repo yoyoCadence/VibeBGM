@@ -1,0 +1,27 @@
+{
+  "id": "swpad",
+  "name": "Synthwave Supersaw Pad",
+  "family": "pad",
+  "engineInst": "swpad",
+  "sampleRate": 32000,
+  "bitDepth": 16,
+  "channels": 1,
+  "license": {
+    "type": "CC0-ready",
+    "current": "generated-physical-model",
+    "note": "Deterministic 7-voice supersaw (band-limited, zero-aliasing), royalty-free. Replace with CC0 supersaw/analog-pad notes by keeping filenames or editing zones[].url."
+  },
+  "dropIn": {
+    "source": "Freesound (filter CC0): search 'supersaw pad' / 'analog pad'",
+    "instructions": "Sustained pad notes at C2/C3/C4/C5/C6; keep filenames or edit zones[].url + root."
+  },
+  "zones": [
+    { "url": "samples/swpad/swpad_C2.wav", "root": 36, "lo": 0,  "hi": 41,  "loopable": false, "peakDbfs": -3.0 },
+    { "url": "samples/swpad/swpad_C3.wav", "root": 48, "lo": 42, "hi": 54,  "loopable": false, "peakDbfs": -3.0 },
+    { "url": "samples/swpad/swpad_C4.wav", "root": 60, "lo": 55, "hi": 66,  "loopable": false, "peakDbfs": -3.0 },
+    { "url": "samples/swpad/swpad_C5.wav", "root": 72, "lo": 67, "hi": 77,  "loopable": false, "peakDbfs": -3.0 },
+    { "url": "samples/swpad/swpad_C6.wav", "root": 84, "lo": 78, "hi": 127, "loopable": false, "peakDbfs": -3.0 }
+  ],
+  "adsr": { "a": 0.25, "d": 0.3, "s": 0.88, "r": 0.5 },
+  "pitchRandCents": 3
+}

@@ -1,0 +1,51 @@
+{
+  "id": "sub808",
+  "name": "808 Sub Bass",
+  "family": "bass",
+  "engineInst": "sub808",
+  "sampleRate": 32000,
+  "bitDepth": 16,
+  "channels": 1,
+  "license": {
+    "type": "CC0-ready",
+    "current": "generated-physical-model",
+    "note": "Deterministic band-limited additive model (zero-aliasing), royalty-free. Replace with CC0 recordings by keeping filenames or editing zones[].url."
+  },
+  "dropIn": {
+    "source": "Freesound CC0: '808 sub'",
+    "instructions": "Bass notes at C1/C2/C3; keep filenames or edit zones[].url + root."
+  },
+  "zones": [
+    {
+      "url": "samples/sub808/sub808_C1.wav",
+      "root": 24,
+      "lo": 0,
+      "hi": 30,
+      "loopable": false,
+      "peakDbfs": -3
+    },
+    {
+      "url": "samples/sub808/sub808_C2.wav",
+      "root": 36,
+      "lo": 31,
+      "hi": 42,
+      "loopable": false,
+      "peakDbfs": -3
+    },
+    {
+      "url": "samples/sub808/sub808_C3.wav",
+      "root": 48,
+      "lo": 43,
+      "hi": 127,
+      "loopable": false,
+      "peakDbfs": -3
+    }
+  ],
+  "adsr": {
+    "a": 0.004,
+    "d": 0.3,
+    "s": 0.8,
+    "r": 0.15
+  },
+  "pitchRandCents": 2
+}

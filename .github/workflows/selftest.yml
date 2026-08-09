@@ -1,0 +1,41 @@
+name: BGM Studio self-test
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Playwright
+        run: |
+          npm init -y
+          npm i -D @playwright/test serve wait-on
+          npx playwright install --with-deps chromium
+
+      - name: Serve project
+        run: npx serve . -l 8080 &
+
+      - name: Wait for server
+        run: npx wait-on http://localhost:8080/index.html || sleep 3
+
+      - name: Run self-test
+        env:
+          BASE_URL: http://localhost:8080
+        run: npx playwright test tests/selftest.spec.js --reporter=junit > junit.xml || (cat junit.xml; exit 1)
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selftest-junit
+          path: junit.xml

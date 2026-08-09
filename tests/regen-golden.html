@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>regen golden baseline</title></head>
+<body>
+<pre id="out">running…</pre>
+<script src="../studio/plan.js"></script>
+<script src="../studio/melody-rules.js"></script>
+<script src="../studio/melody2.js"></script>
+<script src="../studio/arrange.js"></script>
+<script src="../studio/composition.js"></script>
+<script src="../studio/quality.js"></script>
+<script src="../studio/studio.js"></script>
+<script src="../studio/golden.js"></script>
+<script>
+try {
+  const res = window.BGMGolden.hashAll();
+  const passes = {};
+  const fails = [];
+  window.BGMGolden.ALL_PRESETS.forEach(function (p) {
+    const snap = window.BGMGolden.snapshot({ preset: p, loopSec: 32 });
+    const ok = snap.seeds.filter(function (s) { return s.score.pass; });
+    passes[p] = ok.length + '/20';
+    snap.seeds.forEach(function (s) { if (!s.score.pass) fails.push(p + '#' + s.seed + ' ' + JSON.stringify(s.score)); });
+  });
+  console.log('GOLDEN_JSON ' + JSON.stringify(res));
+  console.log('GOLDEN_PASS ' + JSON.stringify(passes));
+  // melody-rules path (UI default 'pleasant'): no exceptions + deterministic
+  const mel = {};
+  window.BGMGolden.ALL_PRESETS.forEach(function (p) {
+    const s = { preset: p, seed: 4242, loopSec: 32, melodyPreset: 'pleasant' };
+    const h1 = window.BGMStudio.hashEvents(window.BGMStudio.buildOne(s).perf);
+    const h2 = window.BGMStudio.hashEvents(window.BGMStudio.buildOne(s).perf);
+    mel[p] = (h1 === h2) ? 'det:' + h1 : 'NONDET ' + h1 + '!=' + h2;
+  });
+  console.log('MELRULES ' + JSON.stringify(mel));
+  // seed variety: melodies from different seeds must actually differ
+  const varr = {};
+  ['lofi_cozy', 'house_groove', 'cinematic_epic', 'ambient_drift'].forEach(function (p) {
+    const sigs = new Set();
+    [1, 2, 3, 4, 5, 6, 7, 8].forEach(function (s) {
+      const o = window.BGMStudio.buildOne({ preset: p, seed: s * 1013 + 7, loopSec: 32, melodyPreset: 'pleasant' });
+      sigs.add(o.comp.lead.slice(0, 24).map(function (n) { return n.midi + '@' + n.beat.toFixed(2); }).join('|'));
+    });
+    varr[p] = sigs.size + '/8 distinct';
+  });
+  console.log('VARIETY ' + JSON.stringify(varr));
+  // QA v4 calibration sweep: worst-case vertical metrics per preset over the
+  // 20 golden seeds — thresholds must clear these with margin.
+  const qa4 = {};
+  window.BGMGolden.ALL_PRESETS.forEach(function (p) {
+    let vds = 1, vlc = 0, rcs = 0, mfs = 1;
+    window.BGMGolden.SEEDS.forEach(function (seed) {
+      const q = window.BGMStudio.buildOne({ preset: p, seed: seed, loopSec: 32 }).quality;
+      vds = Math.min(vds, q.verticalDissonanceScore); vlc = Math.max(vlc, q.voiceLeadingCost);
+      rcs = Math.max(rcs, q.registerCollisionScore); mfs = Math.min(mfs, q.motifFidelityScore);
+    });
+    qa4[p] = 'vds\u2265' + vds.toFixed(2) + ' vlc\u2264' + vlc.toFixed(1) + ' rcs\u2264' + rcs.toFixed(2) + ' mfs\u2265' + mfs.toFixed(2);
+    console.log('QA4 ' + p + ' ' + qa4[p]);
+  });
+  console.log('QA4_RANGE ' + JSON.stringify(qa4));
+  if (fails.length) console.log('GOLDEN_FAILS ' + fails.slice(0, 20).join(' | '));
+  document.getElementById('out').textContent = JSON.stringify({ res: res, passes: passes, fails: fails.slice(0, 20) }, null, 2);
+} catch (e) {
+  console.log('GOLDEN_ERROR ' + (e && e.stack || e));
+  document.getElementById('out').textContent = 'ERROR: ' + (e && e.stack || e);
+}
+</script>
+</body>
+</html>

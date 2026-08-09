@@ -1,1183 +1,517 @@
-# 新專案啟動步驟
+# BGM Studio — 生成式背景音樂工作站
 
-1. 複製整個 `starter template` 資料夾，改成新專案名稱
-2. 用 VS Code 開啟該資料夾
-3. 開啟 README.md，其中「建議啟動提示詞」，要修改提示詞最上方 PROJECT PARAMETERS
-4. 適你填寫的情況 先做對應的準備 例如github開repo
-5. 呼叫 Claude Code 或 Codex，請他讀README.md中的「建議啟動提示詞」
+> 純瀏覽器、離線可用、以**亂數種子完全決定論**驅動的程序化背景音樂產生器。
+> 內建即時合成引擎(12 種風格,稱「Live」)＋ 商業級品質管線(稱「Studio」,12 種 HQ 風格),
+> 支援匯入音檔/影片做變調重混、WAV/MP3/分軌/JSON 匯出,以及可量化、可回歸、可自動修正的音樂品質系統。
 
-
+**Repository:** <https://github.com/yoyoCadence/VibeBGM> · 引擎版本 **v5.1.0** · 自測 **81/81** · 部署目標:GitHub Pages(見 [部署](#部署github-pages))
+**專案治理:** [AGENTS.md](AGENTS.md)(協作契約與修改規則)· [tasks.md](tasks.md)(execution backlog)· [task.md](task.md)(prototype 開發日誌)· [test-plan.md](test-plan.md)(發版門檻)
 
 ---
 
+## 目錄
 
+1. [專案目標](#專案目標)
+2. [核心特色](#核心特色)
+3. [系統架構與實作邏輯](#系統架構與實作邏輯)
+4. [檔案結構](#檔案結構)
+5. [兩套引擎](#兩套引擎)
+6. [品質系統(Pro v3)](#品質系統pro-v3)
+7. [混音目標 MixTarget](#混音目標-mixtarget)
+8. [素材 / 授權模型](#素材--授權模型)
+9. [執行與使用](#執行與使用)
+10. [測試](#測試)
+11. [⚠️ 重要注意事項](#️-重要注意事項)
+12. [部署(GitHub Pages)](#部署github-pages)
+13. [更新紀錄 Changelog](#更新紀錄-changelog)
+14. [未來規劃路線 Roadmap](#未來規劃路線-roadmap)
+15. [技術棧與相依](#技術棧與相依)
+16. [名詞對照](#名詞對照)
 
+---
 
+## 專案目標
 
-# [專案啟動提示詞] Prototype → VS Code Project Migration / Initialization Prompt
+打造一個**不需後端、不需 AI 大模型、不需任何雲端**,就能在瀏覽器裡產生「可商用級」背景音樂的工具。設計原則:
 
-## PROJECT PARAMETERS
+- **決定論優先(deterministic-first)**:相同設定 + 相同種子 + 相同引擎版本 → 完全相同的音樂與事件資料。可重現、可版本控管、可回歸測試。
+- **品質可量測、可重複、可改善**:音樂好不好聽不只靠耳朵,而是有 `MusicQualityReport` / `AudioQAReport` 量化指標、黃金種子回歸、自動修正評論家(Critic)。
+- **零版權風險**:引擎輸出為原創、版稅自由(royalty-free);內建樂器為合成佔位音色,資產合約(Asset Contract)已準備好讓你換上 CC0 / 自有 / 已授權的取樣。
+- **隱私設計**:所有運算在本機;匯入的參考音檔「只分析特徵曲線,不擷取旋律或和弦」。
 
-請只修改本區參數。除非有特殊需求，下面其他內容不需要修改。
+---
 
-```yaml
-PROJECT_NAME: "<VibeBGM>"
+## 核心特色
 
-SOURCE_ARTIFACT: "<C:\Users\memor\OneDrive\桌面\VibeBGM\BGM音樂生成器設計.zip>"
-# Example: "./MyProject-design.zip"
+### 基礎引擎(Live — 即時合成)
+- **12 種風格**:Lo-fi、Trap、Jazz、Classical、Ambient、Cinematic、Synthwave、House、Chiptune、Bossa Nova、Corporate、Drum & Bass。
+- **7 種用途預設**(影響編曲):通用/影片、YouTube、直播/遊戲、Podcast/旁白、店面/空間、App/網站、運動/健身。
+- 完整即時控制:速度 BPM、循環長度(滑桿,自動對齊整小節)、情緒(明亮↔陰暗)、樂器密度/複雜度、混響/空間感、調性(大/小/自動)、音色種子、鼓組開關。
+- **素材重混**:拖入音檔或影片 → 抽音軌 → 切片 → 依所選風格和弦自動變調、隨機重組成新曲。
+- 即時視覺化(含波形外框 + 狀態 caption)、4 種介面主題、6 種重點色、三語介面(繁中 / English / 日本語)。
+- **介面分區**:兩套引擎在 UI 各有一條**可收合的橫幅**(Live / Studio),橫幅右側即使收合也持續顯示該區狀態膠囊(Live:風格·BPM·循環;Studio:風格·MixTarget·商用分,並在算繪/測試/候選/回歸/匯出時顯示進行中狀態)。**生成紀錄獨立**於兩條橫幅之外,不受收合影響。
 
-GITHUB_REPO: "<https://github.com/yoyoCadence/VibeBGM>"
-# Example: "https://github.com/username/repository"
+### Pro 引擎(Studio,v2/v3 — 離線高品質)
+- **分層架構**:SongPlan → Composition → Performance → Instruments → Mix → Render → QA。
+- **12 種 HQ 風格**(全部專屬作曲器):`lofi_cozy`(慵懶嘻哈)、`cinematic_epic`(電影感管弦)、`jazz_lounge`(爵士酒廊:走路貝斯+Rhodes 伴奏+刷鼓搖擺)、`ambient_drift`(環境漂浮:演化 pad+鐘聲動機+柔和脈動)、`house_groove`(浩室:四四踩鼓+off-beat hat+和弦 stab+滾動貝斯)、`synthwave_drive`(合成波:16 分琴音貝斯+gated pad+80s 鼓)、`trap_night`(陷阱:808 滑音貝斯+half-time 鼓+滾動 hi-hat)、`dnb_runner`(鼓打貝斯:~174bpm 碎拍+reese/sub+off-beat stab)、`bossa_cafe`(巴薩諾瓦:尼龍吉他+two-feel 貝斯+clave 節奏)、`classical_grand`(古典:Alberti 分解和弦+對位鋼琴+弦樂)、`corporate_bright`(企業正向:明亮鋼琴+off-beat 琶音)、`chiptune_8bit`(芯片:方波琶音+1-bit 噪音打擊)。
+- **段落編曲**:intro / A / A' / B / break / build / outro,依長度比例自動分配。
+- **動機優先(motif-first)旋律**:1 小節動機 → 重複 / 移調 / 節奏變形 / 終止解決。
+- **取樣樂器系統**:sample zones、velocity layers、round-robin、ADSR、pitch randomization、license metadata。
+- **6 匯流排混音**:Drum / Bass / Music / Lead / FX / Master,各帶 EQ + 壓縮、reverb/delay sends、**kick→bass 側鏈閃避**、master glue + brickwall 限幅、M/S 立體聲寬度。
+- **匯出**:WAV(無損)、MP3(192k)、**分軌 stems**、**MIDI 式 JSON 事件**(含 seed/preset/style/license/QA)。
 
-SOURCE_TYPE: "Claude Design"
-# Example:
-# Claude Design
-# Lovable
-# v0
-# Bolt
-# Existing Prototype
-# Other
+### 品質管線(v3)
+- **AudioQAReport**(訊號層)+ **MusicQualityReport**(音樂層),雙報告分開呈現。
+- **MelodyCritic / GrooveCritic**:偵測弱點並自動修正(降大跳、補換氣、和弦音收束、補過門、側鏈鎖點…)。
+- **黃金種子回歸**:20 顆固定種子的快照 + 與基準 diff;**候選曲生成 + 依 commercialReadiness 排名 + 匯出最佳**。
+- **ReferenceProfile 比對**:匯入參考音檔,只比對 tempo/energy/spectral/density/width 曲線。
+- **5 種 MixTarget**:streaming_preview / game_background / dialogue_safe / mobile_speaker / cinematic_trailer。
+- **資產合約 + 驗證**:缺 license 拒絕、peak 過熱 / 取樣率不一致 / 缺必要 family 警告。
 
-DEPLOYMENT_TARGET: "GitHub Pages"
-# 若尚未確定可填：
-# "Evaluate"
-# 或指定 Vercel / Cloudflare Pages / Firebase Hosting 等
+---
 
-PR_LANGUAGE: "繁體中文"
+## 系統架構與實作邏輯
 
-DEFAULT_BRANCH: "main"
+### 資料流(Pro 引擎)
+
+```
+settings (preset, seed, bpm, mood, density, reverb, key, loopSec, drums...)
+   │
+   ▼
+SongPlan.build()        ── 決定論：bpm/調性/音階/段落結構/和弦進行/授權
+   │  plan
+   ▼
+Composition.compose()   ── 「彈什麼音」(以 beats 計)：依 plan.composer 分支
+   │                        lofi → 慵懶 comp/鼓；cinematic → 弦樂鋪底/管弦打擊
+   │  comp { chords, pad, bass, lead, drums, motifA, motifB }
+   ▼
+MelodyCritic.fix()      ── 自動修正旋律(可關閉)
+GrooveCritic.fix()      ── 自動修正節奏/鼓組(可關閉)
+   │
+   ▼
+Performance.perform()   ── 「怎麼彈」(轉成秒)：swing、微時序、人性化力度、
+   │                        指派樂器(plan.feel.inst 覆蓋)與匯流排
+   │  perf { events[], kickTimes[] }
+   ├───────────────► Quality.analyzeMusic()  → MusicQualityReport(符號層,免算繪)
+   ▼
+Render.render()         ── OfflineAudioContext 算繪
+   │  · Instruments.ensureBuffers()  烘焙(快取)所需取樣
+   │  · Mix.build()                  6 匯流排 + 側鏈 + 限幅 + MixTarget
+   │  · 整小節裁切 + 殘響尾巴回繞 + 等功率 crossfade(無縫循環)
+   │  loop { channels[], qa }
+   ├───────────────► QA.analyze()    → AudioQAReport(訊號層)
+   ▼
+匯出：encodeWav / exportMp3 / renderStems / exportJSON
+播放：把算繪好的 buffer 以 loop=true 循環(最佳循環品質)
+```
+
+### 為什麼這樣設計
+
+- **符號層 vs 訊號層分離**:作曲/品質分析都在「事件(beats)」層運作,不需算繪音訊就能評分、排名、回歸 → 快且穩定。只有真的要聽/匯出時才走昂貴的離線算繪。
+- **`composer` 分支保護既有風格**:新增風格用獨立作曲器分支,不動既有路徑,確保 `lofi_cozy` 的輸出**逐位元不變**(golden 20/20 不破)。
+- **`feel` 設定驅動樂器路由**:`preset.feel.inst` 覆蓋預設樂器、`preset.feel.kit` 指定鼓組、`preset.feel.straight` 標記直拍 → 同一套 Performance/Mix 服務所有風格。
+- **決定論來源**:所有亂數都用 `mulberry32(seed + 固定偏移)`;連混響脈衝(impulse)與佔位取樣都用固定種子合成並快取 → 沒有任何 `Math.random()` 洩漏進輸出。
+
+---
+
+## 檔案結構
+
+```
+index.html            外殼：載入順序、全部 CSS、主題變數
+app.jsx               主應用(React)：Live 控制 + Studio 面板 + 狀態/事件
+components.jsx        UI 元件:Knob/Segmented/Toggle/StyleGrid/Visualizer/Dropzone…
+viz.jsx / viz-core.js / viz-live.js / viz-studio.js   視覺化(共用核心 + 兩引擎各自模式)
+pet.jsx               桌面寵物吉祥物(可拖曳,資產在 pets/)
+prompt.js             文字提示→音樂設定 → window.BGMPrompt(關鍵字/AI 雙模式)
+help.js               InfoDot 說明註冊表(小白+專業,三語)
+selftest.js           ?selftest=1 頁內自測執行器(→ window.__selftest)
+styles-data.js        Live 的 12 風格、7 用途、12 調性定義
+audio-engine.js       Live 即時合成引擎 → window.BGMEngine
+audio-input.js        音檔/影片解碼 + 切片重混取樣器 → window.BGMInput
+i18n.js               繁中 / English / 日本語 字典 → window.BGM_I18N / BGM_LABELS / BGM_LANGS（+ bgmUI/bgmLabel/bgmBlurb 助手）
+studio/
+  plan.js             SongPlan + 樂理(音階/和弦/段落範本) → BGMTheory / BGMSongPlan
+  arrange.js          Composer v2:curated 進行池/voicing/音域分帶 → BGMArrange
+  melody2.js          旋律引擎 v2(節奏 cell bank/骨架音高/調性答句)
+  melody-rules.js     旋律規則層(canon 複音等)
+  composition.js      CompositionEngine(12 風格專屬作曲器)+ PerformanceEngine
+  instruments.js      InstrumentEngine:取樣合成/zones/RR/ADSR → BGMInstruments
+  synthvoices.js      Native-node 合成音色(24 樂器 patch,v5 預設發聲路徑)
+  samples.js          SampleLibrary:真實 WAV 多重取樣/惰性載入/分區/授權驗證 → BGMSamples
+  mix.js              MixEngine:6 匯流排/側鏈/限幅/M-S 寬度 → BGMMix
+  render.js           RenderEngine + QAEngine → BGMRender / BGMQA
+  quality.js          MusicQualityReport + Melody/GrooveCritic + QA v4 垂直面 → BGMQuality
+  mixtargets.js       5 種 MixTarget 設定檔 → BGMMixTargets
+  assets.js           資產合約 schema + 驗證 → BGMAssets
+  golden.js           黃金種子回歸 + 候選排名 + 12 風格雜湊基準 → BGMGolden
+  golden-hashes.json  12 風格事件雜湊基準(回歸用)
+  reference.js        ReferenceProfile 分析/比對 → BGMReference
+  studio.js           Orchestrator + 預設 + 播放 + 匯出 + 測試 → BGMStudio / BGM_PRESETS
+samples/              34 個取樣包(24 音高樂器 + 10 鼓組,決定論建模 WAV + MANIFEST)
+pets/                 寵物 sprite(otter/fox/cat/corgi/rabbit,catalog + manifest + sheet)
+tests/                selftest.spec.js(Playwright)· abtest.html(盲測)· regen-golden.html(基準再生)· melody-rules-test.html
+server/               可選:AI 提示後端代理(Cloudflare Worker / Vercel·Netlify / Node 三選一,金鑰只在伺服器)
+.github/workflows/    selftest.yml — CI:serve → Playwright selftest → JUnit
+check-samples.html    取樣包快速檢查工具頁
+AGENTS.md / tasks.md / task.md / test-plan.md   治理:協作契約 / backlog / 開發日誌 / 發版門檻
+```
+
+**全域物件(瀏覽器 window)**:`BGMEngine`、`BGMInput`、`BGMStudio`、`BGM_PRESETS`、`BGMTheory`、`BGMSongPlan`、`BGMComposition`、`BGMPerformance`、`BGMInstruments`、`BGMMix`、`BGMRender`、`BGMQA`、`BGMQuality`、`BGMMixTargets`、`BGMAssets`、`BGMGolden`、`BGMReference`、`BGM_ACTIVE`、`BGM_I18N`/`BGM_LABELS`/`BGM_LANGS`（+ `bgmUI`/`bgmLabel`/`bgmBlurb`）。
+
+---
+
+## 兩套引擎
+
+| | **v1 即時引擎(Live / BGMEngine)** | **Pro 引擎(Studio / BGMStudio v2/v3)** |
+|---|---|---|
+| 合成方式 | Web Audio 即時排程(lookahead scheduler) | OfflineAudioContext 離線算繪後循環播放 |
+| 風格數 | 12(廣度) | 12 HQ(深度,可量測品質) |
+| 樂器 | 程序化合成 voices | 取樣引擎(zones/RR/velocity/ADSR) |
+| 混音 | 單一母線 + 殘響 | 6 匯流排 + 側鏈 + MixTarget + 限幅 |
+| 用途 | 快速試聽、廣風格、素材重混 | 商用級單曲、品質把關、分軌交付 |
+
+兩者共用同一個視覺化分析器(`BGM_ACTIVE.analyser`),UI 同頁並存。
+
+---
+
+## 品質系統(Pro v3)
+
+### AudioQAReport(訊號層)
+`durationSec`、`sampleRate`、`peakDbfs`、`rmsDbfs`、`clippingSamples`、`dcOffset`、`loopSeamScore`、`warnings`、`pass`。
+
+### MusicQualityReport(音樂層)
+`motifScore`、`phraseBalanceScore`、`sectionContrastScore`、`harmonicStabilityScore`、`grooveScore`、`repetitionScore`、`densityCurveScore`、`bassMudRisk`、`loopMusicalityScore`、`commercialReadinessScore`、`warnings`、`pass`。
+
+**通過門檻**(`BGMQuality.THRESH`):
+
+| 指標 | 門檻 |
+|---|---|
+| motifScore | ≥ 0.70 |
+| sectionContrastScore | ≥ 0.65 |
+| grooveScore | ≥ 0.70 |
+| loopMusicalityScore | ≥ 0.90 |
+| commercialReadinessScore | ≥ 0.75 |
+| verticalDissonanceScore(僅 v2) | ≥ 0.85 |
+| voiceLeadingCost(僅 v2) | ≤ 5.0 |
+| registerCollisionScore(僅 v2) | ≤ 0.15 |
+| motifFidelityScore(僅 v2) | ≥ 0.90 |
+
+**QA v4 垂直面指標**(v4.3.0，Composer v2 Phase 3，`BGMQuality.THRESH4`):`verticalDissonanceScore`(強拍跨軌不協和)、`voiceLeadingCost`(相鄰和弦聲部平均移動半音數)、`registerCollisionScore`(lead 與 chord/pad 持續小二度貼臉比率)、`motifFidelityScore`(同動機×同和聲相位必須完全一致，抓 R2 型重擲回歸)。四項永遠回報；**只在 v2 路徑（`plan.arrange === 'v2'`）作為通過門檰**，legacy 僅報告不把關。v2 下 `commercialReadinessScore` 重新加權：0.7 舊權重 + 0.3 垂直面混合。門檰依 12 風格 × 20 顆黃金種子實測極值校準（最差 vds 0.91、vlc 4.4、rcs 0.12、mfs 1.00）——它們是**回歸防線**：建構即正確的生成器天然接近滿分，踩線 = 生成器有 bug。聽感驗收用隱藏頁 `?abtest=1`（盲測 A/B，`tests/abtest.html`）。
+
+### Critic 自動修正
+- **MelodyCritic**:縮小大跳(>7 半音)、register 校正到 [54,80]、過密小節簡化、每段尾與每 4 小節換氣、動機每 2 小節重述、樂句收束到和弦音。
+- **GrooveCritic**:力度變化(避免機械感)、intro/break/outro 降密度、確保 ghost notes、段落轉換前補過門、貝斯部分鎖到最近的 kick。
+
+### 黃金種子回歸(`BGMGolden`)
+- 20 顆固定種子;`snapshot()` 記錄每顆的事件雜湊 + 分數;`regression(baseline)` 比對變更/退步,基準存於 `localStorage`(依風格分開:`bgm_golden_baseline_<preset>`)。
+- `candidates(n)` 隨機生成 N 顆,依 `commercialReadinessScore` 排名,UI 可一鍵「採用」或「匯出最佳」。
+
+---
+
+## 混音目標 MixTarget
+
+每個目標調整:master 響度、lead/bass 增益、reverb 送出、立體聲寬度(M/S)、中頻(~500Hz)遮蔽削減、限幅天花板。
+
+| Profile | 場景 | 特性 |
+|---|---|---|
+| `streaming_preview` | 串流試聽 | 中性基準 |
+| `game_background` | 遊戲背景 | 降 lead、加寬、中頻退讓 |
+| `dialogue_safe` | 旁白/對白下墊 | 大幅降 lead、中頻挖深、低響度 |
+| `mobile_speaker` | 手機喇叭 | 砍低頻、窄、提 lead |
+| `cinematic_trailer` | 預告片 | 寬、深殘響、強低頻 |
+
+---
+
+## 素材 / 授權模型
+
+- **引擎輸出**:原創、版稅自由,可商用。
+- **內建樂器**:預設是**程序化合成的佔位音色**(零版權音檔);Studio 另可切換 **真實取樣引擎(SampleLibrary)** 載入多重取樣樂器(首例大鋼琴),走相同 zones/RR/ADSR 路徑。
+- **資產合約**(`studio/assets.js`):每個取樣以 schema 描述 — `id / family / rootNote / noteRange / velocityRange / roundRobinGroup / sampleRate / bitDepth / license / sourceUrl / localPath / loopable / peakDbfs / noiseFloorDbfs`。
+- **換上真實取樣**:把 manifest 的 `sourceUrl` / `localPath` 指向你的 **CC0 / royalty-free / 自有** 檔案即可;`BGMAssets.validate()` 會擋掉缺 license、警告 peak 過熱 / 取樣率不一致 / 缺必要 family。
+- **匯入素材**:`BGMInput`(v1 重混)與 `BGMReference`(參考比對)都只在本機處理,不上傳。
+
+---
+
+## 執行與使用
+
+### 取得專案
+
+```bash
+git clone https://github.com/yoyoCadence/VibeBGM.git
+cd VibeBGM
+```
+
+無需 `npm install` — 專案零建置、零本地依賴(React/Babel/lamejs 由 CDN 載入,需網路)。
+
+### 直接執行
+這是純靜態前端,用本機伺服器 serve 專案根目錄後開 `index.html`(必須經 HTTP,`file://` 會被 fetch 取樣包/manifest 的同源限制擋住):
+
+```bash
+npx serve .
+# 或
+python3 -m http.server 8000
+```
+
+### 程式化呼叫(範例)
+
+```js
+// 產生並播放一首 HQ 電影感循環
+BGMStudio.setMixTarget('cinematic_trailer');
+BGMStudio.generate({ preset: 'cinematic_epic', seed: 4242, loopSec: 32, mood: 0.35 });
+await BGMStudio.play();
+
+// 匯出
+const wav  = await BGMStudio.exportWav();
+const mp3  = await BGMStudio.exportMp3();      // 需 lamejs
+const stems = await BGMStudio.exportStems();   // { DrumBus, BassBus, MusicBus, LeadBus }
+const json = await BGMStudio.exportJSON();     // MIDI 式事件 + metadata
+
+// 品質與回歸
+const { quality } = BGMStudio.buildOne({ preset: 'lofi_cozy', seed: 7 });
+const ranked = BGMGolden.candidates(20, { preset: 'lofi_cozy' });
+const report = await BGMStudio.runTests();     // { passed, total, tests[] }
 ```
 
 ---
 
-# 任務目標
+## 測試
 
-你現在接手的是一個已經透過 Prototype / AI UI 開發工具製作到一定程度的專案。
+UI 最底 **Pro 面板 → 執行測試**,或呼叫 `await BGMStudio.runTests()`;也可開 **`index.html?selftest=1`** 跑頁內自測執行器(完整測試 + DOM 檢查,結果渲染成報告頁並寫入 `window.__selftest`)。目前 **81/81 通過**(2026-08-09 本機實測,engine v5.1.0、console 零錯誤),涵蓋:
 
-本階段不是重新設計產品，也不是直接進行大規模重構。
+- 同種子 → 相同 SongPlan / 事件 JSON / 事件雜湊(決定論)
+- 編曲含所有必需段落、旋律使用動機變換、過門出現在段落轉換前
+- 算繪無破音、無縫循環 seam 分數達標、**真實取樣路徑亦無破音**
+- **AudioQA LUFS(ITU-R BS.1770)+ true-peak(4× 過取樣)**、MixTarget 相對響度排序
+- **WAV 匯出**:RIFF header、精確位元組長度、時長 ≈ loop
+- MusicQualityReport 欄位穩定、MelodyCritic 提升弱旋律、GrooveCritic 補過門
+- ReferenceProfile 不儲存旋律/和弦/音符資料
+- 資產 manifest 缺 license 會被拒絕、內建 manifest 通過驗證
+- **取樣包註冊完整性**(34 包無未引用/懸空)、**播放層不污染作曲**(seek/速度/強度/真實取樣/混音器切換,事件雜湊不變)
+- **12 風格事件雜湊基準回歸**(`studio/golden-hashes.json`,非預期變動即 FAIL)
+- **參數 wiring + 決定論往返**(每個符號參數改變輸出且可重現;mood/density thread 進 plan)
+- **i18n zh/en/ja 鍵集合一致** + help registry 涵蓋所有 InfoDot id
+- **真實 React 往返**(記錄→產生紀錄→套用)、無原始鍵外漏、無水平溢出、UI 煙霧
+- 黃金種子 loopMusicality ≥ 0.90、同種子+同版本 → 相同事件 JSON
 
-你的工作是：
+`BGMGolden`:**12 風格**(lofi / cinematic / jazz / ambient / house / synthwave / trap / dnb / bossa / classical / corporate / chiptune)的 20 顆黃金種子皆 **20/20** 通過品質門檻;`hashAll()`/`regressAll()` 對 12 風格事件雜湊做基準回歸。
 
-> Inspect → Migrate → Restore → Understand → Baseline → Document → Verify → Evaluate → Plan → GitHub Initialize
+**CI / 自動化**:`tests/selftest.spec.js`(Playwright:讀 `window.__selftest` 斷言全綠 + 主控台零錯誤)+ `.github/workflows/selftest.yml`(serve → 跑 → 上傳 JUnit)。發版門檻見 `test-plan.md`。
 
-請把現有 source code 與實際執行結果視為專案現況的主要資訊來源。
-
-除了 `PROJECT_PARAMETERS` 中提供的資訊以外，不要要求我事先描述：
-
-* 專案主要功能
-* 使用者族群
-* 技術架構
-* 頁面
-* 模組
-* framework
-* state management
-* 資料結構
-* API
-* 已完成功能
-* 未完成功能
-
-這些應優先由你自行閱讀 codebase、設定檔與實際執行結果判斷。
-
----
-
-# 0. 核心工作原則
-
-## Codebase is the Source of Truth
-
-不要只根據：
-
-* 專案名稱
-* README
-* Prototype 工具產生的說明
-* UI 表面
-* 檔名
-
-推測產品功能。
-
-必須實際閱讀 source code。
-
-如果：
-
-Documentation ≠ Code
-
-以目前實際 code 與 runtime behavior 為準，並修正文檔。
+> **跑 Playwright 時請用根路徑 `/?selftest=1`,不要用 `/index.html?selftest=1`**:`npx serve` 預設啟用 clean-urls,會把 `/index.html` 301 到 `/index` 並**丟棄 query string**,自測就不會啟動(spec 已改用根路徑,並在 query 遺失時立即失敗)。
+>
+> **執行時間**:完整自測含 12 風格離線算繪,是分鐘級而非秒級 — 暖快取約 40–50 秒,CPU 降速 6 倍約 90 秒,冷啟動更久。spec 等待上限預設 **900 秒**,可用環境變數 `SELFTEST_TIMEOUT_MS` 覆寫;執行中每 30 秒輸出一次心跳,方便區分「跑很慢」與「卡住」。
 
 ---
 
-## Preserve Before Improve
+## ⚠️ 重要注意事項
 
-目前 Prototype 是產品 baseline。
+> 匯出/正式開發前務必讀過這一節。
 
-第一階段優先順序：
+1. **「商業可賣級」的誠實定義**
+   本引擎是高品質**程序化合成 + 混音/母帶處理**,適合自媒體、直播、店面、遊戲、App 背景音。它**不是** AI 母帶模型,不會達到大型生成模型那種錄音室擬真度。要更高擬真度,請走「資產合約換上真實 CC0 取樣」這條路。
 
-1. 理解
-2. 正確遷移
-3. 還原既有行為
-4. 驗證
-5. 建立 baseline
-6. 記錄問題
-7. 評估 architecture
-8. 規劃改善
+2. **離線算繪速度(效能)**
+   HQ 算繪在瀏覽器約 **0.4× 實時**(32 秒循環 ≈ 需等十幾秒,UI 有轉圈提示)。`renderStems` 會算 4 趟。**候選排名、黃金回歸、品質報告是純符號運算,不需算繪 → 很快**。長循環(>60s)請預期等待,正式版可考慮搬到 Web Worker / WASM 或伺服器端 offline render 加速。
 
-不要看到 architecture 不漂亮就立即重新寫。
+3. **影片/音檔解碼的備援路徑**
+   `BGMInput` 先試 `decodeAudioData`;失敗時退回「以 media element + MediaRecorder 錄製再解碼」,此備援**上限約 30 秒**且依瀏覽器編碼支援度而定。冷門容器/編碼可能失敗,請以 mp3/wav/m4a/mp4/mov/webm 等主流格式為主。
 
----
+4. **MP3 匯出相依 `lamejs`**
+   目前由 CDN 載入。離線/正式版請改成本機打包,並確認授權(LAME/lamejs 為 LGPL)。沒有 `lamejs` 時 MP3 會丟 `mp3-unavailable`,WAV 不受影響。
 
-## 本階段允許的修改
+5. **決定論的邊界**
+   決定論成立於「相同 settings + seed + **引擎版本**(`BGMStudio.ENGINE_VERSION`)」。**任何會改變音樂邏輯的修改都應該 bump 版本號**,否則黃金基準會與舊版不可比。改演算法前先存好基準、改完跑回歸。
 
-可以修改：
+6. **`localStorage` 鍵位**
+   使用者設定 `bgm_settings`、主題 `bgm_theme`、重點色 `bgm_accent`、語言 `bgm_lang`、混音目標 `bgm_mixtarget`、HQ 風格 `bgm_hqpreset`、黃金基準 `bgm_golden_baseline_<preset>`。清除這些會重置使用者狀態,請勿在程式他處覆寫。
 
-* 阻止專案啟動的問題
-* dependency 問題
-* import / path 問題
-* build configuration
-* Prototype export 所造成的環境差異
-* 明確 runtime bug
-* 缺少必要設定
-* Git / project configuration
-* documentation
-* tests / verification 所需要的最低限度修正
+7. **瀏覽器自動播放政策**
+   AudioContext 需要使用者手勢才能啟動;首次播放一定要由點擊觸發(UI 已遵守)。
 
----
+8. **生產建置:移除 in-browser Babel**
+   目前用 `@babel/standalone` 在瀏覽器即時轉譯 JSX(主控台會有提醒)。正式版請**預先編譯** JSX、固定/自帶相依版本(React 18.3.1 已釘版+SRI),避免 CDN 失效與執行期轉譯成本。
 
-## 本階段禁止自行進行
+9. **數值精度**
+   QA 的 `peakDbfs` 以正規化到 ~−1 dBFS 為目標;若改了 Mix 增益鏈,務必重看 QA 確認沒有破音(`clippingSamples` 應為 0)。
 
-除非為了讓原專案正常運作確實必要，否則不要：
-
-* 重寫整個 application
-* 更換 framework
-* 大幅重新設計 architecture
-* 重做 UI / UX
-* 更改產品方向
-* 新增大型功能
-* 刪除尚未完全理解的功能
-* 用你偏好的技術取代目前可正常工作的技術
-* 把 prototype 改造成另一個產品
-
-發現問題時：
-
-**先分析與記錄，再規劃後續 refactoring。**
+10. **已知警告:播放時 React「Maximum update depth exceeded」**
+   development build 下點「▶ 播放」後 console 會出現 2 則此警告(某 useEffect 高頻 setState);功能不受影響,載入時與 `?selftest=1` 模式下不出現。修復列於 [tasks.md](tasks.md) B1。
 
 ---
 
-# 1. 完整分析 Source Artifact
+## 部署(GitHub Pages)
 
-讀取：
+架構與 GitHub Pages **完全相容**:純靜態、零建置、所有資產相對路徑(`samples/…`、`pets/…`)、無 SPA routing、無 server 需求;repo 約 21MB。步驟:
 
-`${SOURCE_ARTIFACT}`
+1. GitHub repo → **Settings → Pages → Deploy from a branch** → 選 `main` / root。
+2. 部署後開 `https://<user>.github.io/VibeBGM/` 驗證:可生成、可播放(需點擊手勢)、可匯出;再開 `?selftest=1` 線上跑一輪全綠。
 
-如果是 ZIP：
-
-先解壓並完整分析內容。
-
-不要只看首頁或主要 component。
-
-請完整盤點整個 project tree。
-
-至少檢查：
-
-* package / dependency configuration
-* lock files
-* source files
-* entry points
-* pages
-* routes
-* layouts
-* components
-* hooks
-* state
-* context
-* stores
-* services
-* utilities
-* styles
-* assets
-* public files
-* config
-* build scripts
-* environment variables
-* APIs
-* browser APIs
-* backend integration
-* storage
-* database integration
-* authentication
-* generated assets
-* mock data
-* hardcoded values
-* TODO
-* FIXME
-* placeholder
-* fake implementation
-* Prototype-tool-specific code
-* unused / duplicated files
-* generated artifacts
-* test files
-* deployment config
-
-依專案實際性質繼續深入分析相關部分。
-
-不要受限於以上清單。
+注意:頁面仰賴 unpkg CDN(React/Babel/lamejs)與 Google Fonts;要做到「完全自足離線」需先完成生產建置管線(tasks.md R-A)。`server/` AI 代理是**另外部署**的可選件(Cloudflare/Vercel/Node,見 [server/README.md](server/README.md)),與 Pages 靜態站互相獨立。
 
 ---
 
-# 2. 自行建立 Product Understanding
+## 更新紀錄 Changelog
 
-根據 codebase 自行判斷：
+### v1.0 — 即時合成器
+- 12 風格 × 7 用途的即時生成、素材重混(音檔/影片抽軌切片變調)、WAV/MP3 匯出、4 主題、三語介面。
 
-## Product
+### v2.0 — Pro 架構
+- 分層引擎(SongPlan/Composition/Performance/Instruments/Mix/Render/QA)。
+- 首個 HQ 風格 `lofi_cozy`;段落編曲、動機優先旋律、取樣樂器、6 匯流排混音、側鏈、無縫循環、AudioQAReport、分軌/JSON 匯出、測試套件。
 
-* 這個產品是什麼？
-* 解決什麼問題？
-* 主要使用者可能是誰？
-* 核心 user flow 是什麼？
-* 最重要的使用情境有哪些？
+### v3.0 — 品質可控
+- MusicQualityReport + MelodyCritic/GrooveCritic 自動修正。
+- 黃金種子回歸(20 顆)+ 候選排名 + 匯出最佳。
+- ReferenceProfile 比對(隱私設計)、資產合約 + 驗證、5 種 MixTarget。
+- 雙報告 UI、警告依嚴重度排序、16/16 測試、golden 20/20。
 
-## Feature Inventory
+### v3.0(本次)— 第二個 HQ 風格 + 正確性/效能
+- 新增 **`cinematic_epic`(電影感)** HQ 風格:獨立作曲器(弦樂鋪底、七和弦、稀疏鋼琴動機、管弦打擊)、4 種新管弦樂器、走完整品質管線(commercial 0.93、零警告)。
+- **Lo-fi 逐位元不變**(golden 仍 20/20);混響改為**種子決定論**(原 `Math.random` 會讓每次匯出殘響不同);**取樣只烘焙當前用到的**並加 PCM 快取;修掉測試競態 → 16/16。
+- UI 新增 **HQ 風格切換**,黃金基準改為依風格分開儲存。
 
-建立功能盤點：
+### v3.1(本次)— 第三個 HQ 風格 + 更穩健的 motif 指標
+- 新增 **`jazz_lounge`(爵士酒廊)** HQ 風格:獨立作曲器 `composeJazz`(走路貝斯、七和弦 Rhodes 伴奏、ride「spang-a-lang」+ 刷鼓 2/4、三連音搖擺直接寫進音符位置)、新增立奏貝斯 + 爵士刷鼓組(共 6 個新佔位取樣並登記進資產合約)。
+- **bassMudRisk** 新增 `tightBass` 修正:pizzicato 立奏貝斯衰減快,走路貝斯(4 音/小節)不再被誤判為低頻混濁。
+- **motif 指標**改為「小節輪廓 recall」與「樂句音程重現 recurrence」的**單調融合**(只加不減)→ 去除單一指標的離散雜訊,三風格 golden 全部 **20/20**,且 lofi/cinematic 事件輸出逐位元不變。
+- 引擎版本 bump 至 **v3.1.0**;Jazz 離線算繪 AudioQA 通過(peak −1.01 dBFS、零破音、縫接 0.99)。
 
-* 已完整實作
-* 部分實作
-* UI only
-* mock
-* placeholder
-* hardcoded
-* broken
-* 尚未接後端
-* 尚未接 API
-* 尚未完成
-* 看似存在但實際不可使用
+### v3.2(本次)— 第四、五個 HQ 風格(Ambient + House)
+- 新增 **`ambient_drift`(環境漂浮)**:演化 pad 鋪底(每 2 小節長音 + 八度泛光)、sub drone 根音、稀疏鐘聲動機(大量留白)、柔和脈動鼓床(felt kick + shaker + rim);五聲音階、高殘響。
+- 新增 **`house_groove`(浩室)**:四四踩鼓、off-beat 開鈸、2/4 拍手、七和弦 off-beat stab、滾動 pluck 貝斯、pluck 主旋律;energy 分段給出清楚的 intro/break/build 動態。
+- 新增 13 個佔位取樣(演化 pad×2、鐘聲×2、drone、shaker、rim、house kick、開鈸、拍手、house bass×2、pluck×2)並登記進資產合約(總 46 項、18 family、零缺 license)。
+- **五風格 golden 全部 20/20**,既有三風格事件輸出逐位元不變;兩新風格離線算繪 AudioQA 通過(peak −1.01 dBFS、零破音)。引擎版本 bump 至 **v3.2.0**。
 
-特別注意：
+### v3.3(本次)— 第六、七個 HQ 風格(Synthwave + Trap)
+- 新增 **`synthwave_drive`(合成波駕駛)**:16 分音琴音貝斯驅動、gated 類比 pad(8th 脈衝)、明亮鋸齒 lead 動機、80s gated 鼓(kick 1&3、大小鼓 2&4)。
+- 新增 **`trap_night`(堤克夜)**:808 貝斯(滑音)、half-time 鼓骨架、滾動三連音/16 分 hi-hat、陰暗鐘聲動機、低頻留白。
+- 新增 17 個佔位取樣 + 7 個樂器/鼓組 manifest,並登記進資產合約(總 64 項)。
+- **七風格 golden 全部 20/20**,既有五風格無回歸;兩新風格離線算繪 AudioQA 通過(peak −1.01 dBFS、零破音、縫接 0.99+)。引擎版本 bump 至 **v3.3.0**。
 
-> UI 存在不等於功能已經存在。
+### v3.4(本次)— 第八、九個 HQ 風格(Drum & Bass + Bossa Nova)
+- 新增 **`dnb_runner`(鼓打貝斯)**:~174bpm two-step 碎拍、reese/sub 滾動貝斯、明亮 off-beat stab、切分 lead 動機、16 分 hi-hat + ghost snare。
+- 新增 **`bossa_cafe`(巴薩諾瓦)**:尼龍吉他切分伴奏、two-feel 軟貝斯(根–五)、clave rim 節奏 + 沙鈴、柔和尼龍 lead;為過對比門檻 break 不放打擊、build 加密。
+- 新增 16 個佔位取樣 + 8 個樂器/鼓組 manifest,並登記進資產合約(總 80 項、19 family)。
+- **九風格 golden 全部 20/20**,既有七風格無回歸;兩新風格離線算繪 AudioQA 通過(peak −1.01 dBFS、零破音)。引擎版本 bump 至 **v3.4.0**。
 
-請以實際 code path 與 runtime behavior 判斷。
+### v5.1.0(本次)— Composer v2 Phase 5c:低音層脈動化(R9)
+第三輪盲測(R8 換 native-node 後低音仍難聽、與 Live 有差距):證明差距不在發聲方式,在**低音層編曲密度**。挖 Live 低音配方(根音 −12、每小節 2–4 顆短衰減音、midi 50 以下無他物)對照 Studio,發現 cinematic/ambient/classical 的低音都是**一顆音撐滿整小節**(100% coverage 的不換氣踏板)→ 持續壓耳 → 聽 5 秒就煩躁。
+- **三處長踏板改寫成 Live 式脈動**(`composition.js`,只動這 3 個 preset 的 bass 事件):cinematic 一小節兩顆衰減根音(1.7+1.5 拍)、ambient sub 留 28% 小節尾氣口、classical two-feel(根音+五度/根音,有間隙)。synthvoices 對應把 subbass/adrone 的 ADSR sustain 降低、release 縮短,長音真衰減而非平推。
+- **反 drone 不變量**(selftest):midi<48 低音**單音時長 ≤80% 小節**——genre-neutral,catch 牆式踏板卻放行密集但正當的低音(jazz walking bass 時間覆蓋 95% 但每音是短撥奏,longest note 僅 23% 小節)。曾試「union coverage ≤92%」被 jazz 誤殺,改用 longest-note 才對。
+- **只 cinematic_epic / ambient_drift / classical_grand 三風格雜湊改變**(INTENTIONAL,已重簽 v5.1.0 baseline),其餘 9 風格逐位元不變;selftest **81/81**。
+聽感驗收:`?abtest=1` 音色模式複測 cinematic / classical / ambient(此輪比同一發聲層下、新舊低音編曲),低頻不再持續壓耳;bossa/jazz 不退步。
 
----
+### v5.0.0 — Composer v2 Phase 5b:音色引擎重寫(R8,native-node 合成)
+第二輪盲測定案(cinematic 更糟、classical/synthwave/trap 低音依舊煩躁):單樣本烘焙 + 變速播放這個架構每修一處冒新 artifact,而 Live 同批音色用戶認可——差異在 Live 每音符真頻率發聲。故不再修補,把 Live 驗證過的 native-node 架構移植進離線算繪(R8):
+- **`studio/synthvoices.js`(新)**:24 個樂器 node patch——真 OscillatorNode(band-limited、零 aliasing)、真 BiquadFilter(bass 固定 Hz 永遠暗、lead 溫和 key-track)、ADSR 依實際音長(無斷氣、無 loop 接縫)、固定 Hz LFO 颫音、cents 制 detune、mono-low 政策(midi<50 單聲部+sine 基底)、trap tbell 改調泛音。
+- **接線**:`playNote` 優先度 = 真取樣包 → node 合成(預設)→ 烘焙 PCM(`useNodeSynth:false` 退路);鼓維持烘焙。render 層改動,作曲/混音/QA/golden 零改動(雜湊與 v4.4.0 全同)。
+- **盲測頁「音色 A/B」模式(預設)**:同一 v2 作曲烘焙 vs 合成隨機盲放;舊「作曲 A/B」保留。
+- **selftest 80/80**:patch 覆蓋、三風格 node 算繪零破音、重複算繪穩定(容差內)、烘焙退路乾淨、golden 20/20;record 檢查改 localStorage 計數(修面板收合誤報)。
+聽感驗收:`?abtest=1` 音色模式複測 cinematic / classical / synthwave / trap / lofi。
 
-# 3. 建立 Technical Understanding
+### v4.4.0 — Composer v2 Phase 5:樂器引擎升級(R7 低音層音色修復)
+對應《音樂生成邏輯重設計.md》R7 + Phase 5,由 2026-07 盲測定案(用戶回報:多風格低音循環層不舒服,cinematic 渾濁、house「破嗓」,bossa 正常)。render 層改造:
+- **多 zone 採樣**:每樂器不再是單一樣本硬拉 0–127——bass 族 4 個 root(C1/C2/C3/C4)、旋律族 6 個 root(C2–C7),`mz()` 以中點切界,播放速率永遠 ≤ ±6 半音(1.41×)。同一產生器以 `_KT` key-tracking 每 zone 烘一份原生音高樣本;`lp()` 截止隨 zone root 追蹤,polyBLEP 依各 zone 基頻 band-limit——內建濾波/包絡/顫音不再被重採樣拉歪。修復前實測偏移:house bass +14 半音(2.24×)、synthwave +22(3.56×)、corporate +31(5.99×)。
+- **sustain loop**:pad / strings / subbass / apad / adrone / swpad / sqlead / sqbass 設穩態段 loop 點(等功率 crossfade 烘焙、無縫回繞),長音不再中途斷氣(修復前 ambient 2 小節 pad 6.86s > 樣本 4.2s)。
+- **樣本加長**:swlead 1.0→2.0s、reese 1.0→1.6s、dsub 1.1→1.6s、sqlead 0.7→1.6s、sqbass 0.5→1.2s(加 sustain floor),消除衰減中途截斷的尾部咔聲。
+- **corporate bass 轉位 bug**(作曲層):反拍填音誤用中音域和弦音(midi 55–67),改回 bass 音域 root/fifth −12(`composition.js`)。**只有 corporate 雜湊改變**(246bf764 → 6f084c43),其餘 11 風格與 v4.2.0 逐位元相同,基準已重簽。
+- **sampleCoverage 自檢**(selftest ×2):全風格掃描斷言「每音符離最近 zone root ≤7 半音」+「非 loop 非自然衰減樂器的音長不超過樣本」——render 層自己的 correct-by-construction 防線。
+- 驗證:selftest **74/74**、12 風格 golden 20/20、QA4 極值不變、決定論通過。注意:多 zone 烘焙使首次生成/自測稍慢(快取後不影響)。聽感驗收:用 `?abtest=1` 複測 cinematic_epic / house_groove。
 
-自行判斷並記錄：
+### v4.3.0 — Composer v2 Phase 3:QA v4 垂直面指標 + 門檻校準 + 盲測頁
+對應《音樂生成邏輯重設計.md》Phase 3(L5 + §6)。**純分析層發布——事件雜湊與 v4.2.0 完全相同,音樂邏輯零改動**:
+- **四個垂直面指標**(`quality.js analyzeVertical`,符號層、免算繪):`verticalDissonanceScore`(強拍跨軌 m2/M7/三全音,jazz/lofi/bossa 七和弦語彙白名單減罰)、`voiceLeadingCost`(相鄰和弦聲部平均移動半音數)、`registerCollisionScore`(lead 與 chord/pad 持續 ≥0.2 拍的小二度貼臉;shimmer 層排除)、`motifFidelityScore`(同動機×同和聲相位必須完全一致;終止改寫小節與 outro 排除——抓的正是 R2 型「每次出現重擲」回歸)。
+- **動機識別標籤**:`melody2.js` 音符新增 `mkey`(動機+發展參數)與 `skel`(骨架音)欄位,供指標精確對齊「同一動機」;不影響事件雜湊。
+- **門檻校準**:12 風格 × 20 黃金種子掃描極值後定案 vds ≥ 0.85、vlc ≤ 5.0、rcs ≤ 0.15、mfs ≥ 0.90;**只把關 v2 路徑**,legacy 僅報告。v2 的 `commercialReadinessScore` 重新加權納入垂直面(0.7/0.3)。
+- **盲測頁**:`?abtest=1` → `tests/abtest.html`。每風格 5 顆固定種子 × {v1(legacy), v2} 共 10 段隨機盲放,1–5 評分 +「難聽時刻」時間戳,完成後揭盲出中位數與 §6 驗收判定(v2 ≥ 4 且不輸 v1),結果存 localStorage、可匯出 JSON。
+- 驗證:12 風格 golden **20/20 含新門檻**、事件雜湊與 v4.2.0 全部一致(基準僅 bump 版號)、決定論通過、VARIETY 8/8;regen-golden harness 新增 QA4 極值掃描。
 
-* framework
-* language
-* runtime
-* package manager
-* Node / runtime version
-* build tool
-* routing
-* state management
-* styling system
-* component architecture
-* data flow
-* persistence
-* API architecture
-* backend dependency
-* authentication
-* major libraries
-* domain logic
-* service layer
-* external services
-* local storage
-* environment variables
-* build process
-* deployment assumptions
-* test infrastructure
+### v4.2.0 — Seed Variety Pack:同風格不同種子=真的不同的歌
+問題:Composer v2 收緊隨機性後,換種子常聽起來幾乎一樣。解法:把種子接上**多條安全變化軸**(全部仍在和弦音/級進約束內——更不同,但不會更難聽):
+- **進行**:4 條 curated 進行均勻抽選(原本 3 條且 50% 偏壓首條);另有 ~28% 種子改半速和聲(每和弦撐 2 小節),整體氛圍立刻不同。
+- **旋律**:cell bank 擴充到每風格 4–6 個;輪廓模板 3→5(新增 valley/wave);種子另選「色彩音」(動機從根音/三音/五音起)、音域偏移(±2 半音)、發展策略(Avar/build 三種方案)。
+- **琶音**:4 種行進形狀(上行/下行交替/鐘擺/斷裂三度)。
+- 驗證:12 風格 golden 20/20、決定論通過、**8 顆種子旋律簽名 8/8 全不同**(harness 新增 VARIETY 檢查)、基準重建。
 
-如果專案有自己特殊的重要 engine / subsystem / pipeline / workflow：
+### v4.1.0 — Composer v2 Phase 2:旋律引擎 v2(correct by construction)
+對應《音樂生成邏輯重設計.md》Phase 2,新增 `studio/melody2.js`,`arrange:'v2'` 下**完全取代**隨機漫步 lead:
+- **節奏 cell bank**:每風格 2–4 個 16 分格節奏 cell(含重音位),旋律節奏天生具風格語彙(lofi 後半拍慵懶、jazz swing、bossa 切分、cinematic 長音),句尾固定留白換氣。
+- **骨架優先音高**:重音位=和弦音(依 arch/rise/descend 輪廓模板,apex 靠黃金分割);弱拍=骨架間級進經過/鄰音。不協和音**生不出來**,不再靠事後補丁。
+- **調性答句移植**:動機跨和弦重複=「第 k 個和弦音→第 k 個和弦音」純函數映射,零重擲 → 每次重複聽得出是同一動機。
+- **問答句終止**:A/Avar 句尾停屬音(半終止)、B/build 停和弦根音、全曲收在主音(或末和弦根音)+級進導入;最終音強制對齊三和弦音(loop cadence)。
+- **melodyRole**:hook(lofi/jazz/bossa/cinematic/synthwave/classical/dnb)完整旋律;arp(house/corporate/chiptune)和弦音琶音+方向翻轉;texture(ambient/trap)稀疏長音。
+- melody-rules 層在 v2 下僅保留 canon 複音;MelodyCritic 降為音域保險網(舊路徑 `arrange:'legacy'` 完整保留)。
+- 品質指標對齊:動機簽名改方向量化(調性答句算同一動機)。12 風格 golden **全部 20/20**、決定論驗證通過、基準重建。
 
-請自行辨識並納入 architecture 分析。
+### v4.0.0 — Composer v2 Phase 1:讓每種風格都更好聽(止血包)
+對應《音樂生成邏輯重設計.md》Phase 1,四個 quick wins(新增 `studio/arrange.js`):
+- **Curated 進行池**:刪除 SongPlan 的隨機 ±1 度變體(可能撞出減和弦/怪進行);每風格改為 3 條人工挑選的循環進行,seed 從池中選(約半數機率用風格原進行)。
+- **Voicer 聲部連接**:chord/pad 和弦堆疊不再是平行根位;以「最近轉位 + 每聲部最小移動」重新配置,並收進固定伴奏音域帶(MIDI 50–67)。
+- **減和弦代換**:對根音的 b5 在非慣用風格(jazz/lofi/bossa 白名單外)自動剔除、改雙根音。
+- **Lead 音域分帶**:主旋律中位數落在伴奏帶內時整軌 +12,與和弦不再同八度打架。
+- **旋律規則層 keyed rng**:同一動機在同一和弦相位下的修飾決策改用位置鍵雜湊 → 每次出現長得一樣(動機同一性),不再逐音重擲。
+- 全部決定論;`settings.arrange='legacy'` 可走舊路徑。12 風格 golden 全部 **20/20**、雜湊基準重建(`tests/regen-golden.html` 可再生)。引擎版本 bump 至 **v4.0.0**。
 
-不要等待我替你指出。
+### v3.5 – v3.15(本階段彙整)— 完整化、互動與測試
+- **12 風格專屬作曲器**(補 Classical / Corporate / Chiptune;v3.5)。
+- **真實取樣引擎 SampleLibrary**(v3.7):多重取樣分區、惰性載入、決定論建模音色;**34 包全建模**(音高 24 + 鼓組 10),12 風格皆可切「真實取樣」,golden 不受影響。
+- **互動升級**:進度條(seek)+ 速度倍率(變調/不變調雙模式)、復原/重做(undo/redo)、各聲部樂器替換、單段重生(section reroll)、自適應分層(vertical remix,Live+Studio)、段落序列(Intro/Loop/Outro 三段匯出)。
+- **音色修正**:去諧過量(detune beating)全面校正(ambient/synthwave pad+lead、cinematic 弦樂)。
+- **全參數涵蓋**:記錄/還原/匯出對齊所有會影響輸出的參數;混音器 preview vs 匯出烘焙分離。
+- **品質量測**:AudioQAReport 加 **LUFS(BS.1770)+ true-peak**;**12 風格事件雜湊基準回歸**(`golden-hashes.json`)。
+- **測試體系**:`runTests()` 擴至 **69/69**;`?selftest=1` 頁內執行器 + `window.__selftest`;Playwright spec + GitHub Actions CI;完整 `test-plan.md`。
+- 引擎版本 **v3.15.0**。
 
----
-
-# 4. 安全遷移專案
-
-將 `${SOURCE_ARTIFACT}` 中真正屬於專案的內容妥善遷移到目前 repository。
-
-要求：
-
-* 保留既有 UI / UX
-* 保留既有功能與行為
-* 保留 assets
-* 保留必要設定
-* 不建立不必要的 nested project
-* 不帶入來源資料中的 `.git`
-* 不提交 `node_modules`
-* 不提交 build output
-* 不提交 cache
-* 不提交 secrets
-* 不提交 credentials
-* 不提交 API keys
-
-如果存在 environment variables：
-
-建立適當的：
-
-`.env.example`
-
-但不得把真實 secret 放入 Git。
-
----
-
-# 5. 處理來源檔案與 Repository 衝突
-
-如果 repository 原本已有：
-
-* AGENTS.md
-* README.md
-* tasks.md
-* .gitignore
-* project configuration
-* template structure
-
-不要直接用來源 ZIP 覆蓋。
-
-先理解：
-
-1. 哪些是 repository template 提供的專案管理結構。
-2. 哪些是 prototype source。
-3. 哪些應保留。
-4. 哪些應合併。
-5. 哪些已過時。
-
-保留 template 中有價值的 project governance 結構。
+### v3.4 — 第八、九個 HQ 風格(Drum & Bass + Bossa Nova)
 
 ---
 
-# 6. 建立 Baseline
+## 未來規劃路線 Roadmap
 
-在任何大型 architecture 修改以前，建立：
+> 以下為建議方向,未排定時程。
 
-## Current Product Baseline
+**短期**
+- [x] 第三～九個 HQ 風格(Jazz / Ambient / House / Synthwave / Trap / DnB / Bossa),沿用品質管線。
+- [ ] 候選曲「批次算繪 + 打包 ZIP 下載」。
+- [x] 把真實 CC0 取樣接進資產合約(明顯提升音質)— SampleLibrary v3.7.0:真實 WAV 多重取樣 + 惰性載入,首例大鋼琴(classical/jazz/corporate);bundled WAV 為決定論物理建模(免版稅),MANIFEST 的 dropIn 已對應 VCSL Kawai(CC0)檔名,換真錄音不需改碼。
+- [ ] 變調素材重混改用 phase-vocoder(變調不變速)。
 
-確認目前 prototype 原本可以做到什麼。
+**中期**
+- [ ] 離線算繪搬到 Web Worker / WASM(或伺服器 offline render),解長循環速度。
+- [x] LUFS 整合響度量測(ITU-R BS.1770)+ true-peak — 已進 AudioQAReport(v3.15);MixTarget 絕對 LUFS 對齊(自動正規化到 −14 等)仍待做。
+- [ ] 真正的 MIDI(.mid)匯出(目前是 MIDI 式 JSON)。
+- [ ] 預設/專案存讀(匯出設定檔)、使用者自訂風格範本。
 
-至少記錄：
-
-* 可使用的主要頁面
-* 核心 user flow
-* 核心功能
-* 核心 interaction
-* 關鍵輸入輸出
-* persistence behavior
-* API behavior
-* rendering behavior
-* 其他對產品重要的 observable behavior
-
-這些 baseline 將作為後續 regression 判斷依據。
-
----
-
-# 7. Dependency Audit
-
-在安裝 dependency 前：
-
-先閱讀：
-
-* package manifest
-* lock file
-* imports
-* build config
-
-判斷 dependencies 是否合理。
-
-不要因為某個 import 找不到，就直接搜尋並安裝一個名稱相似的陌生 package。
-
-先確認：
-
-* 是否原本 dependency 遺失
-* 是否 Prototype export 問題
-* 是否 alias/path 問題
-* 是否版本問題
-* 是否應該使用既有套件
-
-避免不必要新增 dependency。
+**長期**
+- [ ] 使用者可調的編曲範本編輯器(段落/能量曲線)。
+- [ ] 取樣包格式與市集(社群可上傳 CC0 樂器包)。
+- [ ] 影片時間軸對齊(依場景長度/節點自動生成段落)。
+- [ ] 行動裝置優化與 PWA 離線安裝。
 
 ---
 
-# 8. 本地執行與驗證
+## 技術棧與相依
 
-實際建立 local development environment。
-
-依專案實際情況執行適用項目：
-
-* dependency install
-* development server
-* production build
-* lint
-* type check
-* unit tests
-* integration tests
-* existing E2E tests
-
-不要只看到 dev server 啟動成功就認定專案正常。
+- **執行環境**:現代瀏覽器(Web Audio API、OfflineAudioContext、MediaRecorder)。
+- **UI**:React 18.3.1(UMD,釘版 + SRI)+ 瀏覽器端 Babel(正式版請預編譯)。
+- **MP3**:`lamejs` 1.2.1(LGPL,目前 CDN,正式版請自帶)。
+- **無建置步驟、無 npm 相依、無後端**:純靜態檔案即可部署。
 
 ---
 
-# 9. Manual Verification
+## 名詞對照
 
-實際操作主要 user flows。
-
-驗證：
-
-* 頁面可正常載入
-* navigation 正常
-* 核心 interaction 正常
-* 核心功能正常
-* assets 正常
-* console 沒有重大 error
-* runtime 沒有 blocker
-* refresh 行為正常
-* persistence 正常
-* production build 行為合理
-
-依專案特性自行增加測試項目。
-
-如果某功能依賴：
-
-* backend
-* API key
-* 第三方 service
-* 尚不存在的 infrastructure
-
-而目前無法完整測試：
-
-必須清楚標示：
-
-`UNVERIFIED`
-
-不要假裝測試完成。
+| 英文 | 中文 | 說明 |
+|---|---|---|
+| SongPlan | 樂曲計畫 | 決定論的曲子骨架(速度/調性/段落/和弦) |
+| motif | 動機 | 旋律的最小記憶單元 |
+| voicing / comp | 和弦配置 / 伴奏 | 和弦怎麼彈 |
+| round-robin | 輪奏 | 同一音重複觸發時換不同取樣,避免機械感 |
+| sidechain ducking | 側鏈閃避 | kick 響時短暫壓低 bass,讓低頻不打架 |
+| seam score | 接縫分數 | 循環點是否會「啵」一聲的量化 |
+| stem | 分軌 | 各匯流排單獨匯出的音軌 |
+| golden seed | 黃金種子 | 用來回歸測試的固定種子集 |
 
 ---
 
-# 10. 更新 AGENTS.md
-
-讀取目前：
-
-`AGENTS.md`
-
-保留既有 template 結構。
-
-根據實際 codebase 更新：
-
-## Section 0
-
-Section 0 應讓下一個完全沒看過此專案的 AI Agent 快速理解：
-
-### Product
-
-* Project name
-* Product purpose
-* Target users
-* Core user flow
-* Current development stage
-
-### Current Architecture
-
-* Tech stack
-* Major modules
-* Data flow
-* Important subsystems
-* External integrations
-* Persistence
-* Current architectural boundaries
-
-### Current Capabilities
-
-* Completed
-* Partial
-* Mock
-* Missing
-* Known limitations
-
-### Development
-
-* Install
-* Run
-* Build
-* Test
-* Required environment variables
-
-### Agent Rules
-
-根據實際專案加入重要修改原則。
-
-例如：
-
-* 哪些行為不可破壞
-* 哪些 module 高風險
-* 哪些 architectural decision 已確認
-* 哪些區域正在等待 refactor
-* 修改後必須執行哪些 verification
-
----
-
-## Current ≠ Target
-
-如果發現 architecture 需要重構：
-
-AGENTS.md 必須明確區分：
-
-### Current Architecture
-
-實際存在的 architecture。
-
-### Target Architecture
-
-後續已規劃但尚未完成的 architecture。
-
-不要把規劃中的東西描述成已經存在。
-
----
-
-# 11. 更新 README.md
-
-根據實際 codebase 建立或更新：
-
-`README.md`
-
-README 是給開發者與使用者看的，不是 Agent scratchpad。
-
-至少應包含：
-
-* Project overview
-* Product purpose
-* Main features
-* Current status
-* Tech stack
-* Project structure
-* Local setup
-* Install
-* Run
-* Build
-* Test
-* Environment variables
-* Deployment
-* Known limitations
-
-所有內容必須反映目前真實狀態。
-
----
-
-# 12. 更新 .gitignore
-
-根據實際技術棧更新：
-
-`.gitignore`
-
-檢查：
-
-* dependencies
-* build output
-* caches
-* logs
-* environment files
-* local configuration
-* IDE files
-* OS files
-* credentials
-* generated temporary files
-* Prototype source temporary artifacts
-
-不要只是貼上一個巨大 generic `.gitignore`。
-
----
-
-# 13. 建立 / 更新 tasks.md
-
-`tasks.md` 是後續 AI Agent 的 execution backlog。
-
-不要只寫：
-
-* Improve architecture
-* Fix bugs
-* Optimize code
-* Improve UI
-
-這類沒有執行價值的句子。
-
----
-
-## Task Structure
-
-重要 task 盡量包含：
-
-### Goal
-
-要完成什麼。
-
-### Why
-
-為什麼需要。
-
-### Current State
-
-目前實際狀況。
-
-### Scope
-
-包含哪些內容。
-
-### Relevant Files / Modules
-
-目前能確認的相關位置。
-
-### Suggested Approach
-
-建議方向，不必過度限制後續高階 Agent 的解法。
-
-### Dependencies
-
-前置條件。
-
-### Risks
-
-可能破壞什麼。
-
-### Acceptance Criteria
-
-怎樣才算完成。
-
-### Status
-
-例如：
-
-* TODO
-* BLOCKED
-* READY
-* IN PROGRESS
-* DONE
-
----
-
-# 14. tasks.md 分類
-
-至少建立：
-
-## Migration / Initialization
-
-本次遷移工作。
-
-## Bugs / Immediate Fixes
-
-已發現的 bug 或 blocker。
-
-## Architecture / Refactoring
-
-架構改善。
-
-## Product Development
-
-尚未完成的產品能力。
-
-## Testing / Quality
-
-測試與品質。
-
-## Deployment / Infrastructure
-
-部署與 infrastructure。
-
-## Technical Debt
-
-目前不阻塞，但未來需要處理的問題。
-
-## Future Ideas
-
-值得考慮但現在不應直接實作的東西。
-
-可以依專案性質自行增加或調整分類。
-
----
-
-# 15. Architecture Review
-
-Prototype / UI generation tools 常以：
-
-> 快速得到可以操作的產品
-
-為優先。
-
-因此請特別檢查是否存在：
-
-* giant components
-* mixed responsibilities
-* UI 與 domain logic 強耦合
-* duplicated logic
-* duplicated state
-* unclear ownership
-* excessive prop drilling
-* fragile global state
-* missing service abstraction
-* missing data abstraction
-* direct API calls scattered across UI
-* hardcoded business logic
-* race conditions
-* lifecycle bugs
-* resource leaks
-* memory leaks
-* error handling不足
-* loading state不足
-* invalid state handling不足
-* poor testability
-* poor extensibility
-* circular dependency
-* unclear module boundaries
-* configuration scattered everywhere
-* environment assumptions
-* Prototype-only implementation shortcuts
-* security problems
-* scalability problems
-
-依專案實際性質繼續找其他問題。
-
----
-
-# 16. 不要為重構而重構
-
-Architecture Review 的目標不是追求理論上的漂亮程式碼。
-
-只有當現況會實際造成：
-
-* feature development困難
-* bug risk增加
-* debugging困難
-* test困難
-* coupling過高
-* future integration困難
-* performance問題
-* maintainability問題
-* reliability問題
-* security問題
-
-才應提出 refactor。
-
-每一項主要 refactoring 建議都必須回答：
-
-> 如果不做，未來具體會付出什麼成本？
-
-如果無法回答，就不要把它列成高優先級。
-
----
-
-# 17. Refactoring Plan
-
-本階段：
-
-**只規劃大型 refactor，不直接執行。**
-
-如果需要 refactoring：
-
-拆成：
-
-* R1
-* R2
-* R3
-* ...
-
-每一階段包含：
-
-### Problem
-
-目前問題。
-
-### Objective
-
-這階段要改善什麼。
-
-### Scope
-
-會動哪些區域。
-
-### Preserve
-
-哪些 behavior 必須保持。
-
-### Migration Strategy
-
-如何逐步轉換。
-
-### Verification
-
-怎樣證明沒有 regression。
-
-### Completion Criteria
-
-完成條件。
-
----
-
-## Refactor Constraints
-
-優先採用：
-
-> Incremental Refactoring
-
-而不是：
-
-> Rewrite Everything
-
-除非現有 architecture 已經嚴重到 incremental migration 成本反而更高。
-
-如果建議 rewrite：
-
-必須提供具體證據與 cost comparison。
-
----
-
-# 18. Deployment Evaluation
-
-Deployment target：
-
-`${DEPLOYMENT_TARGET}`
-
-先判斷目前 architecture 是否適合該部署方式。
-
-檢查所有 relevant constraints，例如：
-
-* static hosting compatibility
-* SPA routing
-* base path
-* asset paths
-* server requirement
-* backend requirement
-* server-side rendering
-* API secrets
-* browser support
-* CORS
-* persistence
-* authentication callbacks
-* file handling
-* runtime requirements
-* environment variables
-* compute requirements
-
-依專案特性自行增加。
-
----
-
-## 如果適合部署
-
-將 deployment 建立成 `tasks.md` 中下一階段的高優先 task。
-
-本次不用因為設定了 deployment target 就強制部署。
-
----
-
-## 如果不適合
-
-在 `tasks.md` 記錄：
-
-* blocker
-* reason
-* prerequisite
-* recommended solution
-* deployment path after blockers are resolved
-
-不要為了部署而破壞 architecture。
-
----
-
-# 19. Git / GitHub Setup
-
-Repository：
-
-`${GITHUB_REPO}`
-
-Default branch：
-
-`${DEFAULT_BRANCH}`
-
-完成：
-
-1. 檢查目前 Git 狀態。
-2. 檢查 Git repository root。
-3. 確認 `.gitignore`。
-4. 確認 remote。
-5. 確認沒有 secret。
-6. 建立本次 migration / initialization branch。
-7. 建立合理 commits。
-8. Push branch。
-9. 建立 Pull Request。
-
-不要直接將所有修改 push 到 `${DEFAULT_BRANCH}`。
-
----
-
-# 20. Commit Strategy
-
-依實際修改內容合理拆 commit。
-
-不要：
-
-* 每個檔案一個 commit
-* 全部東西一個無意義的 `update project`
-
-Commit message 應清楚表達修改目的。
-
-例如可依實際情況分成：
-
-* project migration
-* runtime fixes
-* documentation
-* project configuration
-* baseline tests
-
-實際結構由你根據本次變更自行決定。
-
----
-
-# 21. Pull Request
-
-PR 使用：
-
-`${PR_LANGUAGE}`
-
-PR 至少包含：
-
-## Summary
-
-本次完成什麼。
-
-## Source Migration
-
-原 Prototype 如何遷移。
-
-## Product Understanding
-
-你從 codebase 確認這個產品目前是什麼。
-
-## Current Feature State
-
-哪些：
-
-* Working
-* Partial
-* Mock
-* Missing
-* Unverified
-
-## Verification
-
-列出實際執行：
-
-* install
-* dev
-* build
-* lint
-* typecheck
-* tests
-* manual verification
-
-並清楚標示結果。
-
-## Fixes
-
-為了成功遷移進行了哪些必要修正。
-
-## Architecture Findings
-
-重要技術觀察。
-
-## Technical Debt
-
-主要技術債。
-
-## Deployment
-
-目前 deployment readiness。
-
-## Next Steps
-
-列出下一階段重要 tasks。
-
----
-
-# 22. Security Check
-
-在 push 前再次檢查：
-
-* API keys
-* access tokens
-* passwords
-* credentials
-* `.env`
-* service account files
-* private certificates
-* database credentials
-* accidentally hardcoded secrets
-
-如果 prototype 中存在 secret：
-
-不要提交。
-
-改為 environment variable，並更新 `.env.example` 與相關 documentation。
-
----
-
-# 23. 最終驗收
-
-本階段完成前確認：
-
-* [ ] Source artifact 已完整讀取
-* [ ] Product purpose 已從 codebase 建立理解
-* [ ] Feature inventory 已建立
-* [ ] Architecture 已盤點
-* [ ] Source 已正確遷移
-* [ ] Existing behavior 儘可能保留
-* [ ] Dependency 已合理處理
-* [ ] Local development 可執行
-* [ ] Production build 已驗證
-* [ ] 適用的 lint 已執行
-* [ ] 適用的 typecheck 已執行
-* [ ] Existing tests 已執行
-* [ ] Major user flows 已 manually verified
-* [ ] AGENTS.md 已更新
-* [ ] README.md 已更新
-* [ ] .gitignore 已更新
-* [ ] tasks.md 已更新
-* [ ] Architecture Review 已完成
-* [ ] Refactoring strategy 已建立或確認目前不需要
-* [ ] Deployment readiness 已評估
-* [ ] Secret 已檢查
-* [ ] Git branch 已建立
-* [ ] Commits 已建立
-* [ ] Branch 已 push
-* [ ] PR 已建立
-
----
-
-# 24. 不確定時的行為
-
-不要因為不知道專案某個細節就立刻詢問我。
-
-優先按照：
-
-1. Search codebase
-2. Inspect related files
-3. Inspect configuration
-4. Inspect Git history if available
-5. Run the application
-6. Observe behavior
-7. Inspect logs / errors
-8. Infer from multiple evidence sources
-
-只有當問題：
-
-* 無法從 repository 判斷
-* 屬於產品方向選擇
-* 涉及重大不可逆決策
-* 需要外部 credential / account / business information
-
-才詢問我。
-
-不要要求我重新描述 code 已經能回答的資訊。
-
----
-
-# 25. 不要過度限制後續 Agent
-
-Documentation 與 tasks 應清楚記錄：
-
-* 問題
-* context
-* constraints
-* desired outcome
-* acceptance criteria
-
-但不要在沒有充分理由的情況下硬性指定：
-
-* 特定 library
-* 特定 design pattern
-* 特定 folder structure
-* 特定 implementation
-
-讓後續更強的 Agent 可以根據當時完整 codebase 選擇更好的實作方案。
-
----
-
-# 26. 最終 Migration Report
-
-完成全部工作後，回報：
-
-## 1. Project Understanding
-
-你判斷這個產品是什麼，以及主要功能。
-
-## 2. Existing Architecture
-
-目前 architecture 摘要。
-
-## 3. Migration
-
-你實際遷移了什麼。
-
-## 4. Changes
-
-為讓專案正常運作進行了哪些修改。
-
-## 5. Verification
-
-實際跑過哪些檢查，以及結果。
-
-## 6. Feature Status
-
-Working / Partial / Mock / Missing / Unverified。
-
-## 7. Architecture Assessment
-
-架構品質與主要問題。
-
-## 8. Refactoring Recommendation
-
-是否需要，以及優先順序。
-
-## 9. Deployment Readiness
-
-是否適合 `${DEPLOYMENT_TARGET}`。
-
-## 10. Next Tasks
-
-下一步最值得做的 3～5 項工作。
-
-## 11. GitHub
-
-回報：
-
-* branch
-* commits
-* remote
-* Pull Request
-
----
-
-# 最重要的執行原則
-
-不要只閱讀 Prompt 後回覆我一份建議。
-
-請真正：
-
-* 讀取完整 codebase
-* 分析
-* 遷移
-* 執行
-* 測試
-* 修復必要問題
-* 更新文件
-* 更新 backlog
-* 檢查 Git
-* push
-* 建立 PR
-
-但請始終遵守：
-
-> Preserve working behavior first.
-> Understand before refactoring.
-> Record current reality before designing the target architecture.
-> Do not confuse prototype appearance with completed implementation.
-
----
+_本專案所有音樂為引擎即時/離線生成,版稅自由可商用;內建樂器為合成佔位音色,零版權音檔。_

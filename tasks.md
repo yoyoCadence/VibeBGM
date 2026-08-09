@@ -1,15 +1,115 @@
-# Tasks
+# Tasks — VibeBGM (BGM Studio)
 
-Use this file as the lightweight task board for this project unless the project explicitly uses GitHub Issues, Linear, Notion, or another tracker.
+本檔是後續 AI Agent / 開發者的 execution backlog。歷史開發記錄(功能完成細節、驗收證據)在 [task.md](task.md),兩檔並存:`task.md` 是 prototype 階段的開發日誌(唯讀參考),本檔是接下來的任務板。
 
-## Next
+狀態:`TODO` / `READY`(可直接開工)/ `BLOCKED` / `IN PROGRESS` / `DONE`
 
-- [ ] Define initial project goal and success criteria
-- [ ] Confirm tech stack and architecture constraints
-- [ ] Set up first runnable version
+---
 
-## In Progress
+## Migration / Initialization
 
-## Backlog
+### M1. Prototype 遷移進 Git repository — DONE(2026-08-09)
+- 自 `BGM音樂生成器設計.zip` 遷移全部產品檔案(252 檔,約 20.5MB);排除開發暫存 `uploads/`(32MB)、`screenshots/`、`.thumbnail`(程式碼零引用,已驗證)。
+- 驗證:selftest **81/81 ALL GREEN**(engine v5.1.0)、UI 煙霧測試通過、Live 播放啟動正常、無水平溢出、CDN 依賴可達。
+- Template 治理結構保留:AGENTS.md(Section 0 已填)、tasks.md(本檔)、.gitignore。
+
+---
+
+## Bugs / Immediate Fixes
+
+### B1. 播放時 React「Maximum update depth exceeded」警告 — READY
+- **Why:** development build 下每次播放觸發 2 則 console error 警告;換 production React 前這會被 CI 的「console 零錯誤」檢查抓到(目前 selftest 模式下不觸發播放所以 CI 過)。潛在效能損耗(某 useEffect 高頻 setState)。
+- **Current state:** 載入時無警告;點「▶ 播放」(Live)後出現 2 則。功能不受影響(播放正常)。
+- **Scope:** 找出高頻 setState 的 useEffect(可疑處:播放進度/視覺化狀態同步,`app.jsx`),修依賴陣列或改 ref/rAF。
+- **Risks:** 動 `app.jsx` 狀態流可能影響 UI 行為;golden 不受影響(播放層)。
+- **Acceptance:** 播放/停止/切引擎過程 console 零 error;selftest 仍 81/81。
+
+### B2. CI selftest 從未真正執行(`serve` clean-urls 丟掉 query string)— DONE(2026-08-09)
+- **Symptom:** CI 兩次失敗於 `waitForFunction timeout`(170s、900s)。
+- **False lead:** 起初判為「CI 太慢」,把上限從 170s 拉到 900s —— 只是把失敗從 3 分鐘拖成 15 分鐘。
+- **真因:** workflow 用 `npx serve`,其 `cleanUrls` 預設開啟,對 `/index.html?selftest=1` 回 **301 → `/index`,並丟棄 query string**。瀏覽器最終停在沒有 `?selftest=1` 的網址,而 `selftest.js` 首行就是 `if (!/[?&]selftest=1/.test(location.search)) return;` → **自測從未啟動**,`window.__selftest` 永遠不會出現。此 workflow 是隨 prototype 一起帶進來的,在本 repo 從未驗證過。
+- **證據:** CI 探針顯示主執行緒全程空閒(evaluate 延遲 2–4ms)、`runTests` 從未被呼叫;直接呼叫 `runTests()` 在 CI 只要 **38 秒**就回傳 71/71。本機 `curl` 重現:`GET /index.html?selftest=1 → 301 Location: /index`。
+- **Fix:** spec 改請求根路徑 `/?selftest=1`(不會被重導),並加上 fail-fast 斷言 —— 若 query 遺失立即以可讀訊息失敗,而非空等到 timeout。保留 900s 上限(`SELFTEST_TIMEOUT_MS` 可覆寫)與 30s 心跳;workflow 加 `timeout-minutes: 30`、明確安裝 `wait-on`。
+- **Verified:** 本機以 **CI 完全相同的 `npx serve`** 實跑 spec → **81/81 passed(49s)**;另驗證 CPU 降速 6 倍仍 81/81(89s)。
+
+---
+
+## Deployment / Infrastructure
+
+### D1. GitHub Pages 部署 — READY(高優先,下一步首選)
+- **Goal:** 把 app 部署到 GitHub Pages,取得公開網址。
+- **Why:** 產品已可用(selftest 全綠),部署後才能真機/手機實測與分享;`DEPLOYMENT_TARGET: GitHub Pages`。
+- **Current state:** 架構完全相容 — 純靜態、無建置、資產全相對路徑(`samples/…`、`pets/…`、`studio/…`),無 SPA routing、無 server 需求。repo 約 21MB(遠低於 Pages 1GB 上限);React CDN 有 SRI。
+- **Suggested approach:** repo Settings → Pages → Deploy from branch(main / root)即可,無需 build workflow。或加一個 `actions/deploy-pages` workflow。部署後驗證:HTTPS 下 AudioContext、取樣包 fetch、`?selftest=1` 線上跑一輪。
+- **Dependencies:** migration PR 合併進 main。
+- **Risks:** 幾乎無;唯 CDN(unpkg)離線時 app 不可用(見 T2)。
+- **Acceptance:** 公開網址可開、可生成可匯出、線上 selftest 全綠。
+
+### D2. `server/` AI 代理部署(可選)— TODO
+- **Goal:** 三選一部署 AI 提示代理(Cloudflare Worker 建議),讓「AI 智慧」模式開箱可用。
+- **Why:** 目前 AI 模式需使用者自備金鑰;代理讓金鑰留在伺服器。關鍵字模式已可用,故非必要。
+- **Dependencies:** 需要 Anthropic API 金鑰與帳號決策(涉及費用,**需使用者決定**)。
+- **Acceptance:** 前端「後端代理」貼上端點即可用;金鑰不進前端。
+
+---
+
+## Architecture / Refactoring
+
+> 現況評估:架構品質**遠高於**一般 prototype(分層清楚、決定論、回歸防線、81 自測)。無急迫 refactor。以下依「不做的未來成本」排序,均為中低優先。
+
+### R-A. 生產建置管線(預編譯 JSX + 自帶依賴)— TODO
+- **Why(不做的成本):** 瀏覽器端 Babel 每次載入即時轉譯 ~150KB JSX(行動裝置首載慢數秒);React development build 體積大且慢;unpkg 斷線/被牆 = app 全掛。這是唯一「上線品質」等級的架構工作。
+- **Scope:** 引入最小建置(如 esbuild/Vite):預編譯 4 個 .jsx、釘 production React、自帶 lamejs(注意 LGPL)、產出仍是純靜態。**保持零後端**。
+- **Preserve:** 所有 runtime 行為、golden hash、localStorage 鍵、`?selftest=1` 路徑。
+- **Risks:** script 載入順序/全域物件依賴是隱式契約,打包時序錯會壞;需 CI 全綠 + golden 驗證。
+- **Acceptance:** 部署版首載明顯變快、離線 CDN 依賴歸零、selftest 81/81、12 風格 golden 20/20。
+
+### R-B. `app.jsx`(92KB)分檔 — TODO(僅在其成為開發瓶頸時)
+- **Why(不做的成本):** 單檔 92KB 的主元件對後續功能開發是合併衝突與理解成本;但目前功能完整、改動頻率未知,先不動。
+- **Note:** 若做 R-A(有了建置管線)後順勢以 ES modules 拆分,成本最低。不建議在無建置管線下拆(script 全域契約會更碎)。
+
+### R-C. 離線算繪搬 Web Worker — TODO(原 roadmap 既有項)
+- **Why(不做的成本):** HQ 算繪 ~0.4× 實時且佔主執行緒,長循環 UI 卡頓。使用者已在 roadmap 列為中期。
+- **Risks:** OfflineAudioContext 於 Worker 的相容性、決定論驗證要全跑。
+
+---
+
+## Product Development(承接 task.md「執行順序總表」未完項)
+
+- **P1. 文字提示→音樂(AI 模式收尾)** — TODO:關鍵字模式已完成;AI 模式決策記錄見 task.md #9(2026-06-25:傾向 Claude CLI 走訂閱額度;`server/` 代理已備)。需使用者定案走哪條路。
+- **P2. 真實 .mid 匯出 + 匯出格式選項**(OGG/FLAC/AAC、bitrate)— TODO
+- **P3. 對影片/命中點同步**(場景 marker 對齊)— TODO
+- **P4. 歌曲結構編輯器 + A–B 循環 + piano-roll 手編** — TODO
+- **P5. 手動和弦進行/調式編輯** — TODO
+- **P6. 參考曲匹配生成 + stem 分離** — TODO
+- **P7. 完整專案存讀/瀏覽 + 預設收藏 + 鍵盤快捷 + 批次匯出** — TODO
+- **P8. 遊戲用 loop metadata**(樣本級循環點給 Unity/Unreal)— TODO
+- **P9. 行動裝置優化與 PWA 離線安裝** — TODO(D1 部署後真機實測驅動)
+
+---
+
+## Testing / Quality
+
+- **T1. CI 上線驗證** — READY:push 後確認 `.github/workflows/selftest.yml` 在 GitHub Actions 綠燈(首次在此 repo 跑)。
+- **T3. 盲測輪次持續** — TODO:`?abtest=1` 聽感驗收流程已建(task.md R8/R9 記錄),新音色/作曲改動後複測。
+
+## Technical Debt
+
+- **TD1. lamejs 無 SRI 且 CDN 載入**(LGPL 授權審視)— 併入 R-A。
+- **TD2. React development build 上線** — 併入 R-A。
+- **TD3. `check-samples.html` / `tests/melody-rules-test.html` 為開發工具頁**,無 CI 涵蓋 — 保持現狀即可,列入知識。
+- **TD4. OneDrive 資料夾內的 repo**:雲端同步與 git 偶有鎖檔衝突;若遇 `.git` 鎖錯誤,考慮把 repo 移出 OneDrive 或排除同步。
+
+## Future Ideas
+
+- 使用者自訂風格範本 / 編曲範本編輯器(roadmap 長期項)
+- 取樣包市集(社群 CC0 上傳)
+- 影片時間軸自動配樂
+- MixTarget 絕對 LUFS 對齊自動正規化(BS.1770 量測已在,正規化 UI 已於 v3.16 完成,絕對對齊細項見 task.md)
+
+---
 
 ## Done
+
+- M1 — Prototype 遷移進 Git repository(見上)
+- B2 — selftest spec timeout 修正(見上)

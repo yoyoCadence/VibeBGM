@@ -60,3 +60,11 @@ private/
 # ── 來源 artifact(migration 來源,不入版控)──
 *.zip
 
+# ── 本專案:開發過程暫存(Claude Design 匯出的 scratch,程式碼零引用)──
+uploads/
+screenshots/
+.thumbnail
+
+# ── 本專案:本地測試產物 ──
+junit.xml
+

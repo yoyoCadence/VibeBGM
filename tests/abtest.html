@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BGM Studio — 聽感 A/B 盲測</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #101216; color: #e8eaed; font: 15px/1.6 system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 28px 20px 80px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: #9aa0a6; font-size: 13px; margin-bottom: 20px; }
+  .card { background: #171a20; border: 1px solid #262b33; border-radius: 10px; padding: 18px 20px; margin-bottom: 14px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .row button { white-space: nowrap; }
+  select, button { font: inherit; border-radius: 8px; border: 1px solid #333a44; background: #1e232b; color: #e8eaed; padding: 7px 14px; cursor: pointer; }
+  button:hover { background: #262c36; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  button.primary { background: #2a6fdb; border-color: #2a6fdb; }
+  button.primary:hover { background: #3079e8; }
+  .clipno { font-size: 13px; color: #9aa0a6; }
+  .bigplay { font-size: 17px; padding: 12px 26px; }
+  .rate { display: flex; gap: 8px; margin-top: 14px; }
+  .rate button { width: 52px; height: 44px; font-size: 17px; }
+  .rate button.sel { background: #2a6fdb; border-color: #2a6fdb; }
+  .marks { color: #d0a54e; font-size: 13px; min-height: 1.4em; }
+  .status { color: #9aa0a6; font-size: 13px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { border-bottom: 1px solid #262b33; padding: 6px 8px; text-align: left; }
+  th { color: #9aa0a6; font-weight: 600; }
+  .ok { color: #3fd07a; } .bad { color: #ff6b6b; }
+  .hint { font-size: 12.5px; color: #6d7480; margin-top: 8px; }
+  progress { width: 100%; height: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>聽感 A/B 盲測</h1>
+  <div class="sub">每風格 5 顆固定種子 × 兩個對照臂(不告訴你哪個是哪個),隨機順序播放。<br>
+  評分標準:1–5 分——「<b>願不願意讓它當你影片的 BGM</b>」。聽到難聽的瞬間就按「標記難聽時刻」。</div>
+
+    <div class="card">
+    <div class="row">
+      <label>比什麼:</label>
+      <select id="mode">
+        <option value="timbre" selected>音色:烘焙取樣 vs 節點合成(同一 v2 作曲)</option>
+        <option value="compose">作曲:舊 Composer vs Composer v2</option>
+      </select>
+    </div>
+  </div>
+
+<div class="card">
+    <div class="row">
+      <label>風格:</label>
+      <select id="preset"></select>
+      <button id="start" class="primary">開始盲測(10 段)</button>
+      <button id="reset">清除本風格結果</button>
+    </div>
+    <div class="hint">結果自動存在瀏覽器;完成全部 10 段後才會揭盲。引擎版本:<span id="ver">?</span></div>
+  </div>
+
+  <div class="card" id="trialCard" style="display:none">
+    <div class="row" style="justify-content:space-between">
+      <span class="clipno">片段 <span id="idx">1</span> / 10</span>
+      <span class="status" id="status">尚未播放</span>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="play" class="bigplay primary">▶ 播放</button>
+      <button id="mark">⚑ 標記難聽時刻</button>
+    </div>
+    <div class="marks" id="marks"></div>
+    <div class="rate" id="rate"></div>
+    <div class="hint">給分後自動進下一段。</div>
+  </div>
+
+  <div class="card" id="resultCard" style="display:none">
+    <h1 style="font-size:16px">結果(已揭盲)</h1>
+    <div id="resultBody"></div>
+    <div class="row" style="margin-top:12px">
+      <button id="export">匯出 JSON</button>
+    </div>
+  </div>
+</div>
+
+<script src="../studio/plan.js"></script>
+<script src="../studio/melody-rules.js"></script>
+<script src="../studio/melody2.js"></script>
+<script src="../studio/arrange.js"></script>
+<script src="../studio/composition.js"></script>
+<script src="../studio/instruments.js"></script>
+<script src="../studio/synthvoices.js"></script>
+<script src="../studio/samples.js"></script>
+<script src="../studio/assets.js"></script>
+<script src="../studio/mixtargets.js"></script>
+<script src="../studio/mix.js"></script>
+<script src="../studio/render.js"></script>
+<script src="../studio/quality.js"></script>
+<script src="../studio/studio.js"></script>
+<script>
+(function () {
+  'use strict';
+  const SEEDS = [1011, 2027, 3041, 4099, 5087];      // §6: 5 fixed seeds per style
+  const LOOP_SEC = 16;                                // short clip = fast render, enough to judge
+  const LS_KEY = 'bgm_abtest_v1';
+  const PRESETS = ['lofi_cozy', 'cinematic_epic', 'jazz_lounge', 'ambient_drift', 'house_groove',
+    'synthwave_drive', 'trap_night', 'dnb_runner', 'bossa_cafe', 'classical_grand', 'corporate_bright', 'chiptune_8bit'];
+
+  const $ = (id) => document.getElementById(id);
+  $('ver').textContent = window.BGMStudio.ENGINE_VERSION;
+  PRESETS.forEach((p) => { const o = document.createElement('option'); o.value = p; o.textContent = p; $('preset').appendChild(o); });
+
+  function loadAll() { try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch (e) { return {}; } }
+  function saveAll(d) { localStorage.setItem(LS_KEY, JSON.stringify(d)); }
+
+  // arms per mode: compose = old vs new composer (same timbre backend);
+  // timbre = same v2 composition, baked-PCM vs node-synth voices (R8)
+  const MODES = {
+    compose: { arms: ['v1', 'v2'], labels: { v1: 'v1(舊 Composer)', v2: 'v2(Composer v2)' }, hero: 'v2', ref: 'v1', verdict: 'v2 中位數 ≥4 且不輸 v1' },
+    timbre: { arms: ['baked', 'synth'], labels: { baked: 'baked(烘焙取樣 v4.4)', synth: 'synth(節點合成 v5)' }, hero: 'synth', ref: 'baked', verdict: '合成音色中位數 ≥4 且不輸烘焙' }
+  };
+  function curMode() { return $('mode').value; }
+  function sessKey(preset, mode) { return mode === 'compose' ? preset : preset + '::' + mode; }
+
+  // one session per preset×mode: 10 trials {seed, engine:<arm>} in random order
+  function newSession(preset, mode) {
+    const trials = [];
+    const arms = MODES[mode].arms;
+    SEEDS.forEach((seed) => { trials.push({ seed, engine: arms[0] }, { seed, engine: arms[1] }); });
+    for (let i = trials.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = trials[i]; trials[i] = trials[j]; trials[j] = t; }
+    return { preset, mode, engineVersion: window.BGMStudio.ENGINE_VERSION, createdAt: new Date().toISOString(), cur: 0, trials: trials.map((t) => ({ seed: t.seed, engine: t.engine, rating: null, badMoments: [] })) };
+  }
+
+  let session = null;
+  let audio = { ctx: null, src: null, startedAt: 0, playing: false };
+  const cache = {};   // rendered buffers per trial key
+
+  function trialKey(t) { return session.preset + '|' + (session.mode || 'compose') + '|' + t.seed + '|' + t.engine; }
+
+  async function renderTrial(t) {
+    const k = trialKey(t);
+    if (cache[k]) return cache[k];
+    const settings = { preset: session.preset, seed: t.seed, loopSec: LOOP_SEC };
+    if (t.engine === 'v1') settings.arrange = 'legacy';
+    const o = window.BGMStudio.buildOne(settings);
+    const ropts = { crossfade: 0.012, target: 'streaming_preview' };
+    if (t.engine === 'baked') ropts.useNodeSynth = false;
+    const r = await window.BGMRender.render(o.plan, o.perf, ropts);
+    cache[k] = r;
+    return r;
+  }
+
+  function stopAudio() {
+    if (audio.src) { try { audio.src.stop(); } catch (e) {} try { audio.src.disconnect(); } catch (e) {} audio.src = null; }
+    audio.playing = false;
+    $('play').textContent = '▶ 播放';
+  }
+
+  async function playCurrent() {
+    const t = session.trials[session.cur];
+    if (audio.playing) { stopAudio(); $('status').textContent = '已停止'; return; }
+    $('status').textContent = '算繪中…';
+    $('play').disabled = true;
+    try {
+      const r = await renderTrial(t);
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      audio.ctx = audio.ctx || new Ctx();
+      if (audio.ctx.state === 'suspended') audio.ctx.resume();
+      const buf = audio.ctx.createBuffer(r.channels.length, r.channels[0].length, r.sr);
+      r.channels.forEach((ch, i) => buf.copyToChannel(ch, i));
+      const src = audio.ctx.createBufferSource();
+      src.buffer = buf; src.loop = true; src.loopStart = 0; src.loopEnd = r.loopSec || LOOP_SEC;
+      src.connect(audio.ctx.destination);
+      src.start();
+      audio.src = src; audio.startedAt = audio.ctx.currentTime; audio.playing = true;
+      $('play').textContent = '⏸ 停止';
+      $('status').textContent = '播放中(循環)';
+    } catch (e) {
+      $('status').textContent = '算繪失敗:' + e.message;
+    }
+    $('play').disabled = false;
+  }
+
+  function markBad() {
+    if (!audio.playing) return;
+    const t = session.trials[session.cur];
+    const pos = (audio.ctx.currentTime - audio.startedAt) % LOOP_SEC;
+    t.badMoments.push(+pos.toFixed(1));
+    persist();
+    renderMarks();
+  }
+
+  function renderMarks() {
+    const t = session.trials[session.cur];
+    $('marks').textContent = t.badMoments.length ? ('難聽時刻:' + t.badMoments.map((s) => s + 's').join('、')) : '';
+  }
+
+  function rate(v) {
+    const t = session.trials[session.cur];
+    t.rating = v;
+    stopAudio();
+    session.cur++;
+    persist();
+    if (session.cur >= session.trials.length) { $('trialCard').style.display = 'none'; showResults(); }
+    else renderTrialUI();
+  }
+
+  function persist() { const all = loadAll(); all[sessKey(session.preset, session.mode || 'compose')] = session; saveAll(all); }
+
+  function renderTrialUI() {
+    $('trialCard').style.display = '';
+    $('resultCard').style.display = 'none';
+    $('idx').textContent = session.cur + 1;
+    $('status').textContent = '尚未播放';
+    renderMarks();
+    const rateEl = $('rate'); rateEl.innerHTML = '';
+    for (let v = 1; v <= 5; v++) {
+      const b = document.createElement('button');
+      b.textContent = v;
+      b.onclick = () => rate(v);
+      rateEl.appendChild(b);
+    }
+  }
+
+  function median(a) { const s = a.slice().sort((x, y) => x - y); const n = s.length; return n ? (n % 2 ? s[n >> 1] : (s[(n >> 1) - 1] + s[n >> 1]) / 2) : null; }
+
+  function showResults() {
+    stopAudio();
+    $('trialCard').style.display = 'none';
+    $('resultCard').style.display = '';
+    const done = session.trials.filter((t) => t.rating != null);
+    const M = MODES[session.mode || 'compose'];
+    const hero = done.filter((t) => t.engine === M.hero).map((t) => t.rating);
+    const ref = done.filter((t) => t.engine === M.ref).map((t) => t.rating);
+    const m1 = median(ref), m2 = median(hero);
+    const verdictOK = m2 != null && m2 >= 4 && m2 >= m1;
+    let html = '<table><tr><th>對照臂</th><th>評分</th><th>中位數</th><th>難聽時刻</th></tr>';
+    [[M.labels[M.ref], M.ref, m1], [M.labels[M.hero], M.hero, m2]].forEach(([label, eng, med]) => {
+      const rows = done.filter((t) => t.engine === eng);
+      const bads = rows.map((t) => t.badMoments.length).reduce((a, b) => a + b, 0);
+      html += '<tr><td>' + label + '</td><td>' + rows.map((t) => t.rating).join(', ') + '</td><td><b>' + med + '</b></td><td>' + bads + ' 次</td></tr>';
+    });
+    html += '</table>';
+    html += '<p>驗收(' + M.verdict + '):<b class="' + (verdictOK ? 'ok' : 'bad') + '">' + (verdictOK ? '通過 ✓' : '未通過 ✗') + '</b></p>';
+    html += '<table><tr><th>#</th><th>seed</th><th>引擎</th><th>評分</th><th>難聽時刻</th></tr>' +
+      session.trials.map((t, i) => '<tr><td>' + (i + 1) + '</td><td>' + t.seed + '</td><td>' + t.engine + '</td><td>' + t.rating + '</td><td>' + (t.badMoments.join('、') || '—') + '</td></tr>').join('') + '</table>';
+    $('resultBody').innerHTML = html;
+  }
+
+  $('start').onclick = () => {
+    stopAudio();
+    const preset = $('preset').value, mode = curMode();
+    const key = sessKey(preset, mode);
+    const all = loadAll();
+    session = all[key] && all[key].cur < 10 ? all[key] : newSession(preset, mode);
+    persist();
+    if (session.cur >= session.trials.length) showResults(); else renderTrialUI();
+  };
+  $('reset').onclick = () => {
+    stopAudio();
+    const all = loadAll(); delete all[sessKey($('preset').value, curMode())]; saveAll(all);
+    session = null; $('trialCard').style.display = 'none'; $('resultCard').style.display = 'none';
+  };
+  $('mode').onchange = () => { stopAudio(); session = null; $('trialCard').style.display = 'none'; $('resultCard').style.display = 'none'; };
+  $('play').onclick = playCurrent;
+  $('mark').onclick = markBad;
+  $('export').onclick = () => {
+    const blob = new Blob([JSON.stringify(loadAll(), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'bgm-abtest-results.json';
+    a.click();
+  };
+
+  // resume an in-progress session for the selected preset
+  const all = loadAll();
+  const first = all[sessKey($('preset').value, curMode())];
+  if (first && first.cur < 10) { session = first; renderTrialUI(); }
+  else if (first && first.cur >= 10) { session = first; showResults(); }
+})();
+</script>
+</body>
+</html>

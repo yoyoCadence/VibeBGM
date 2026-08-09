@@ -1,0 +1,59 @@
+{
+  "id": "bell",
+  "name": "Soft Mallet / Bell",
+  "family": "mallet",
+  "engineInst": "bell",
+  "sampleRate": 32000,
+  "bitDepth": 16,
+  "channels": 1,
+  "license": {
+    "type": "CC0-ready",
+    "current": "generated-physical-model",
+    "note": "Deterministic band-limited additive model (zero-aliasing), royalty-free. Replace with CC0 recordings by keeping filenames or editing zones[].url."
+  },
+  "dropIn": {
+    "source": "Freesound/VCSL CC0: 'glockenspiel' / 'celesta'",
+    "instructions": "Sustained/struck notes at the listed roots; keep filenames or edit zones[].url + root."
+  },
+  "zones": [
+    {
+      "url": "samples/bell/bell_C4.wav",
+      "root": 60,
+      "lo": 0,
+      "hi": 66,
+      "loopable": false,
+      "peakDbfs": -3
+    },
+    {
+      "url": "samples/bell/bell_C5.wav",
+      "root": 72,
+      "lo": 67,
+      "hi": 78,
+      "loopable": false,
+      "peakDbfs": -3
+    },
+    {
+      "url": "samples/bell/bell_C6.wav",
+      "root": 84,
+      "lo": 79,
+      "hi": 90,
+      "loopable": false,
+      "peakDbfs": -3
+    },
+    {
+      "url": "samples/bell/bell_C7.wav",
+      "root": 96,
+      "lo": 91,
+      "hi": 127,
+      "loopable": false,
+      "peakDbfs": -3
+    }
+  ],
+  "adsr": {
+    "a": 0.001,
+    "d": 0.4,
+    "s": 0.3,
+    "r": 0.4
+  },
+  "pitchRandCents": 3
+}

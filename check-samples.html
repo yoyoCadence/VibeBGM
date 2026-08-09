@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>sample pack loader check</title></head>
+<body>
+<pre id="out">loading…</pre>
+<script src="studio/samples.js"></script>
+<script>
+(async function () {
+  const S = window.BGMSamples;
+  const styles = Object.keys(S.STYLE_PACKS);
+  const states = {};
+  for (const st of styles) {
+    const r = await S.preloadForStyle(st);
+    r.forEach(function (x) { states[x.id] = x.state; });
+  }
+  const bad = Object.keys(states).filter(function (k) { return states[k] !== 'ready'; });
+  console.log('PACKS ' + JSON.stringify(states));
+  console.log(bad.length ? 'BAD ' + bad.join(',') : 'ALL_READY ' + Object.keys(states).length + ' packs');
+  document.getElementById('out').textContent = (bad.length ? 'BAD: ' + bad.join(', ') : 'ALL READY') + '\n' + JSON.stringify(states, null, 2);
+})();
+</script>
+</body>
+</html>
