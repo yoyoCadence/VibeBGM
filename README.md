@@ -297,7 +297,7 @@ UI 最底 **Pro 面板 → 執行測試**,或呼叫 `await BGMStudio.runTests()`
 
 **CI / 自動化**:`tests/selftest.spec.js`(Playwright:讀 `window.__selftest` 斷言全綠 + 主控台零錯誤)+ `.github/workflows/selftest.yml`(serve → 跑 → 上傳 JUnit)。發版門檻見 `test-plan.md`。
 
-> **本機跑 Playwright 注意**:spec 的等待上限 170 秒;完整自測含大量離線算繪,較慢的機器實測約 **260 秒** → 本機可能因 timeout 誤判失敗(測試本身全綠)。遇到時把 `tests/selftest.spec.js` 的兩處 timeout 調大即可(backlog:tasks.md B2)。
+> **執行時間**:完整自測含 12 風格離線算繪,是分鐘級而非秒級 — 快取暖機後的開發機約 40 秒,冷啟動或 2-core CI runner 可達數分鐘。spec 等待上限預設 **900 秒**,可用環境變數 `SELFTEST_TIMEOUT_MS` 覆寫;執行中每 30 秒輸出一次心跳,方便區分「跑很慢」與「卡住」。
 
 ---
 

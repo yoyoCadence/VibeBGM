@@ -24,10 +24,10 @@
 - **Risks:** 動 `app.jsx` 狀態流可能影響 UI 行為;golden 不受影響(播放層)。
 - **Acceptance:** 播放/停止/切引擎過程 console 零 error;selftest 仍 81/81。
 
-### B2. `tests/selftest.spec.js` timeout 對慢機器不足 — READY
-- **Why:** spec 內 `waitForFunction` timeout 170s,本機實測 selftest 需 262s → 本地跑 stock spec 必失敗(CI 的 ubuntu runner 較快,歷史通過)。
-- **Scope:** 把 timeout 提到 ~420s(`test.setTimeout` 與 `waitForFunction` 兩處),或讀環境變數。
-- **Acceptance:** 本機 `npx playwright test tests/selftest.spec.js` 可過;CI 不變綠。
+### B2. `tests/selftest.spec.js` timeout 對慢機器不足 — DONE(2026-08-09)
+- **Why:** spec 內 `waitForFunction` timeout 僅 170s。實測落差極大:開發機暖快取 41s、冷啟動 262s(OneDrive 首次落地 13.5MB 取樣包)、GitHub Actions 2-core runner >170s → **CI run 31294448172 因此失敗**(server 正常、頁面正常載入,純粹卡等待上限)。
+- **Fix:** 等待上限提到 900s(`SELFTEST_TIMEOUT_MS` 可覆寫)、每 30s 輸出心跳(區分「慢」與「卡住」)、workflow 加 `timeout-minutes: 30` 與 `wait-on` 明確安裝。
+- **Verified:** 本機以 CI 同一支 spec 實跑 **81/81 passed**(41s)。
 
 ---
 
@@ -108,4 +108,5 @@
 
 ## Done
 
-- M1(見上)
+- M1 — Prototype 遷移進 Git repository(見上)
+- B2 — selftest spec timeout 修正(見上)
