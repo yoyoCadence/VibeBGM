@@ -24,10 +24,13 @@
 - **Risks:** 動 `app.jsx` 狀態流可能影響 UI 行為;golden 不受影響(播放層)。
 - **Acceptance:** 播放/停止/切引擎過程 console 零 error;selftest 仍 81/81。
 
-### B2. `tests/selftest.spec.js` timeout 對慢機器不足 — DONE(2026-08-09)
-- **Why:** spec 內 `waitForFunction` timeout 僅 170s。實測落差極大:開發機暖快取 41s、冷啟動 262s(OneDrive 首次落地 13.5MB 取樣包)、GitHub Actions 2-core runner >170s → **CI run 31294448172 因此失敗**(server 正常、頁面正常載入,純粹卡等待上限)。
-- **Fix:** 等待上限提到 900s(`SELFTEST_TIMEOUT_MS` 可覆寫)、每 30s 輸出心跳(區分「慢」與「卡住」)、workflow 加 `timeout-minutes: 30` 與 `wait-on` 明確安裝。
-- **Verified:** 本機以 CI 同一支 spec 實跑 **81/81 passed**(41s)。
+### B2. CI selftest 從未真正執行(`serve` clean-urls 丟掉 query string)— DONE(2026-08-09)
+- **Symptom:** CI 兩次失敗於 `waitForFunction timeout`(170s、900s)。
+- **False lead:** 起初判為「CI 太慢」,把上限從 170s 拉到 900s —— 只是把失敗從 3 分鐘拖成 15 分鐘。
+- **真因:** workflow 用 `npx serve`,其 `cleanUrls` 預設開啟,對 `/index.html?selftest=1` 回 **301 → `/index`,並丟棄 query string**。瀏覽器最終停在沒有 `?selftest=1` 的網址,而 `selftest.js` 首行就是 `if (!/[?&]selftest=1/.test(location.search)) return;` → **自測從未啟動**,`window.__selftest` 永遠不會出現。此 workflow 是隨 prototype 一起帶進來的,在本 repo 從未驗證過。
+- **證據:** CI 探針顯示主執行緒全程空閒(evaluate 延遲 2–4ms)、`runTests` 從未被呼叫;直接呼叫 `runTests()` 在 CI 只要 **38 秒**就回傳 71/71。本機 `curl` 重現:`GET /index.html?selftest=1 → 301 Location: /index`。
+- **Fix:** spec 改請求根路徑 `/?selftest=1`(不會被重導),並加上 fail-fast 斷言 —— 若 query 遺失立即以可讀訊息失敗,而非空等到 timeout。保留 900s 上限(`SELFTEST_TIMEOUT_MS` 可覆寫)與 30s 心跳;workflow 加 `timeout-minutes: 30`、明確安裝 `wait-on`。
+- **Verified:** 本機以 **CI 完全相同的 `npx serve`** 實跑 spec → **81/81 passed(49s)**;另驗證 CPU 降速 6 倍仍 81/81(89s)。
 
 ---
 

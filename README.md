@@ -297,7 +297,9 @@ UI 最底 **Pro 面板 → 執行測試**,或呼叫 `await BGMStudio.runTests()`
 
 **CI / 自動化**:`tests/selftest.spec.js`(Playwright:讀 `window.__selftest` 斷言全綠 + 主控台零錯誤)+ `.github/workflows/selftest.yml`(serve → 跑 → 上傳 JUnit)。發版門檻見 `test-plan.md`。
 
-> **執行時間**:完整自測含 12 風格離線算繪,是分鐘級而非秒級 — 快取暖機後的開發機約 40 秒,冷啟動或 2-core CI runner 可達數分鐘。spec 等待上限預設 **900 秒**,可用環境變數 `SELFTEST_TIMEOUT_MS` 覆寫;執行中每 30 秒輸出一次心跳,方便區分「跑很慢」與「卡住」。
+> **跑 Playwright 時請用根路徑 `/?selftest=1`,不要用 `/index.html?selftest=1`**:`npx serve` 預設啟用 clean-urls,會把 `/index.html` 301 到 `/index` 並**丟棄 query string**,自測就不會啟動(spec 已改用根路徑,並在 query 遺失時立即失敗)。
+>
+> **執行時間**:完整自測含 12 風格離線算繪,是分鐘級而非秒級 — 暖快取約 40–50 秒,CPU 降速 6 倍約 90 秒,冷啟動更久。spec 等待上限預設 **900 秒**,可用環境變數 `SELFTEST_TIMEOUT_MS` 覆寫;執行中每 30 秒輸出一次心跳,方便區分「跑很慢」與「卡住」。
 
 ---
 
