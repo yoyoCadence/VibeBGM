@@ -1,0 +1,31 @@
+{
+  "id": "trapkit",
+  "name": "Trap Drum Kit",
+  "family": "drums",
+  "engineInst": "trapkit",
+  "sampleRate": 32000,
+  "bitDepth": 16,
+  "channels": 1,
+  "license": {
+    "type": "CC0-ready",
+    "current": "generated-physical-model",
+    "note": "Deterministic synthesized drum one-shots, royalty-free. Replace with CC0 drum one-shots by keeping filenames or editing drums[type] paths."
+  },
+  "dropIn": {
+    "source": "Freesound CC0 drum one-shots (kick/snare/hat per type)",
+    "instructions": "One WAV per drum type; keep filenames or edit drums[type] paths."
+  },
+  "drums": {
+    "kick": "samples/drumkits/trapkit/kick.wav",
+    "snare": "samples/drumkits/trapkit/snare.wav",
+    "clap": "samples/drumkits/trapkit/clap.wav",
+    "hat": "samples/drumkits/trapkit/hat.wav",
+    "tom": "samples/drumkits/trapkit/tom.wav"
+  },
+  "adsr": {
+    "a": 0.001,
+    "d": 0.05,
+    "s": 1,
+    "r": 0.02
+  }
+}

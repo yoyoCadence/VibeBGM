@@ -1,0 +1,32 @@
+{
+  "id": "jazzkit",
+  "name": "Jazz Brush Kit",
+  "family": "drums",
+  "engineInst": "jazzkit",
+  "sampleRate": 32000,
+  "bitDepth": 16,
+  "channels": 1,
+  "license": {
+    "type": "CC0-ready",
+    "current": "generated-physical-model",
+    "note": "Deterministic synthesized drum one-shots, royalty-free. Replace with CC0 drum one-shots by keeping filenames or editing drums[type] paths."
+  },
+  "dropIn": {
+    "source": "Freesound CC0 drum one-shots (kick/snare/hat per type)",
+    "instructions": "One WAV per drum type; keep filenames or edit drums[type] paths."
+  },
+  "drums": {
+    "kick": "samples/drumkits/jazzkit/kick.wav",
+    "snare": "samples/drumkits/jazzkit/snare.wav",
+    "brush": "samples/drumkits/jazzkit/brush.wav",
+    "ride": "samples/drumkits/jazzkit/ride.wav",
+    "hat": "samples/drumkits/jazzkit/hat.wav",
+    "tom": "samples/drumkits/jazzkit/tom.wav"
+  },
+  "adsr": {
+    "a": 0.001,
+    "d": 0.05,
+    "s": 1,
+    "r": 0.02
+  }
+}

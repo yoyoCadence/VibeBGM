@@ -1,0 +1,36 @@
+{
+  "id": "grandpiano",
+  "name": "Grand Piano (multisample)",
+  "family": "keys",
+  "engineInst": "piano",
+  "sampleRate": 32000,
+  "bitDepth": 16,
+  "channels": 1,
+  "license": {
+    "type": "CC0-ready",
+    "current": "generated-physical-model",
+    "note": "Bundled .wav files are a deterministic physically-modeled grand piano used to validate the real-sample pipeline. They are royalty-free. To swap in the genuine CC0 recordings, replace each file below with the matching VCSL note (CC0 1.0) — see dropIn."
+  },
+  "dropIn": {
+    "source": "VCSL — Versilian Community Sample Library (CC0 1.0 Universal)",
+    "repo": "github.com/sgossner/VCSL",
+    "path": "Chordophones/Zithers/Grand Piano, Kawai - Legacy/Sustains/",
+    "map": {
+      "gp_C2.wav": "GrandPno_Main_Sus_C2_v1_rr1.wav",
+      "gp_C3.wav": "GrandPno_Main_Sus_C3_v1_rr1.wav",
+      "gp_D4.wav": "GrandPno_Main_Sus_D4_v1_rr1.wav",
+      "gp_C5.wav": "GrandPno_Main_Sus_C5_v2_rr1.wav",
+      "gp_C6.wav": "GrandPno_Main_Sus_C6_v2_rr1.wav"
+    },
+    "instructions": "Keep the gp_*.wav filenames (or update zones[].url). Roots are fixed by the table below; the engine pitch-shifts to neighbouring notes. Recorded files are larger; lazy loading keeps startup fast."
+  },
+  "zones": [
+    { "url": "samples/grandpiano/gp_C2.wav", "root": 36, "lo": 0,  "hi": 41,  "loopable": false, "peakDbfs": -3.0 },
+    { "url": "samples/grandpiano/gp_C3.wav", "root": 48, "lo": 42, "hi": 54,  "loopable": false, "peakDbfs": -3.0 },
+    { "url": "samples/grandpiano/gp_D4.wav", "root": 62, "lo": 55, "hi": 66,  "loopable": false, "peakDbfs": -3.0 },
+    { "url": "samples/grandpiano/gp_C5.wav", "root": 72, "lo": 67, "hi": 77,  "loopable": false, "peakDbfs": -3.0 },
+    { "url": "samples/grandpiano/gp_C6.wav", "root": 84, "lo": 78, "hi": 127, "loopable": false, "peakDbfs": -3.0 }
+  ],
+  "adsr": { "a": 0.002, "d": 0.12, "s": 0.92, "r": 0.28 },
+  "pitchRandCents": 3
+}

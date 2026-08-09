@@ -1,0 +1,67 @@
+{
+  "id": "ep",
+  "name": "Lo-fi Electric Piano",
+  "family": "keys",
+  "engineInst": "ep",
+  "sampleRate": 32000,
+  "bitDepth": 16,
+  "channels": 1,
+  "license": {
+    "type": "CC0-ready",
+    "current": "generated-physical-model",
+    "note": "Deterministic band-limited additive model (zero-aliasing), royalty-free. Replace with CC0 recordings by keeping filenames or editing zones[].url."
+  },
+  "dropIn": {
+    "source": "Freesound CC0: 'rhodes' / 'wurlitzer' one-shots",
+    "instructions": "Sustained/struck notes at the listed roots; keep filenames or edit zones[].url + root."
+  },
+  "zones": [
+    {
+      "url": "samples/ep/ep_C2.wav",
+      "root": 36,
+      "lo": 0,
+      "hi": 42,
+      "loopable": false,
+      "peakDbfs": -3
+    },
+    {
+      "url": "samples/ep/ep_C3.wav",
+      "root": 48,
+      "lo": 43,
+      "hi": 54,
+      "loopable": false,
+      "peakDbfs": -3
+    },
+    {
+      "url": "samples/ep/ep_C4.wav",
+      "root": 60,
+      "lo": 55,
+      "hi": 66,
+      "loopable": false,
+      "peakDbfs": -3
+    },
+    {
+      "url": "samples/ep/ep_C5.wav",
+      "root": 72,
+      "lo": 67,
+      "hi": 78,
+      "loopable": false,
+      "peakDbfs": -3
+    },
+    {
+      "url": "samples/ep/ep_C6.wav",
+      "root": 84,
+      "lo": 79,
+      "hi": 127,
+      "loopable": false,
+      "peakDbfs": -3
+    }
+  ],
+  "adsr": {
+    "a": 0.002,
+    "d": 0.14,
+    "s": 0.7,
+    "r": 0.3
+  },
+  "pitchRandCents": 3
+}

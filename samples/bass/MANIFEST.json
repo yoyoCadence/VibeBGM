@@ -1,0 +1,51 @@
+{
+  "id": "bass",
+  "name": "Soft Bass",
+  "family": "bass",
+  "engineInst": "bass",
+  "sampleRate": 32000,
+  "bitDepth": 16,
+  "channels": 1,
+  "license": {
+    "type": "CC0-ready",
+    "current": "generated-physical-model",
+    "note": "Deterministic band-limited additive model (zero-aliasing), royalty-free. Replace with CC0 recordings by keeping filenames or editing zones[].url."
+  },
+  "dropIn": {
+    "source": "Freesound CC0: 'soft bass' / 'finger bass'",
+    "instructions": "Bass notes at C1/C2/C3; keep filenames or edit zones[].url + root."
+  },
+  "zones": [
+    {
+      "url": "samples/bass/bass_C1.wav",
+      "root": 24,
+      "lo": 0,
+      "hi": 30,
+      "loopable": false,
+      "peakDbfs": -3
+    },
+    {
+      "url": "samples/bass/bass_C2.wav",
+      "root": 36,
+      "lo": 31,
+      "hi": 42,
+      "loopable": false,
+      "peakDbfs": -3
+    },
+    {
+      "url": "samples/bass/bass_C3.wav",
+      "root": 48,
+      "lo": 43,
+      "hi": 127,
+      "loopable": false,
+      "peakDbfs": -3
+    }
+  ],
+  "adsr": {
+    "a": 0.005,
+    "d": 0.2,
+    "s": 0.7,
+    "r": 0.1
+  },
+  "pitchRandCents": 2
+}

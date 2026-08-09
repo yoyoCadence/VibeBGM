@@ -1,0 +1,32 @@
+{
+  "id": "cinekit",
+  "name": "Orchestral Percussion",
+  "family": "drums",
+  "engineInst": "cinekit",
+  "sampleRate": 32000,
+  "bitDepth": 16,
+  "channels": 1,
+  "license": {
+    "type": "CC0-ready",
+    "current": "generated-physical-model",
+    "note": "Deterministic synthesized drum one-shots, royalty-free. Replace with CC0 drum one-shots by keeping filenames or editing drums[type] paths."
+  },
+  "dropIn": {
+    "source": "Freesound CC0 drum one-shots (kick/snare/hat per type)",
+    "instructions": "One WAV per drum type; keep filenames or edit drums[type] paths."
+  },
+  "drums": {
+    "kick": "samples/drumkits/cinekit/kick.wav",
+    "timp": "samples/drumkits/cinekit/timp.wav",
+    "cymbal": "samples/drumkits/cinekit/cymbal.wav",
+    "tom": "samples/drumkits/cinekit/tom.wav",
+    "snare": "samples/drumkits/cinekit/snare.wav",
+    "hat": "samples/drumkits/cinekit/hat.wav"
+  },
+  "adsr": {
+    "a": 0.001,
+    "d": 0.05,
+    "s": 1,
+    "r": 0.02
+  }
+}

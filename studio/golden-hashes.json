@@ -1,0 +1,20 @@
+{
+  "version": "v5.1.0",
+  "seed": 4242,
+  "loopSec": 32,
+  "note": "Golden event-hash baseline for all 12 Studio presets. Regenerate via BGMGolden.hashAll() (tests/regen-golden.html) and re-approve only after an INTENTIONAL composition change. v5.1.0: R9 low-register 'breathing' — cinematic/ambient/classical sustained low roots rewritten from bar-long holds into Live-style pulsing (decaying re-articulation + tail gaps) so the low band no longer presses 100% of every bar. INTENTIONAL composition change on exactly these 3 presets (cinematic_epic 223d4f44→c4a581fc, ambient_drift 65be72bb→605930b1, classical_grand b3eb966b→ab27e22b); the other 9 are bit-identical to v5.0.0.",
+  "hashes": {
+    "lofi_cozy": "abc16153",
+    "cinematic_epic": "c4a581fc",
+    "jazz_lounge": "524b9e85",
+    "ambient_drift": "605930b1",
+    "house_groove": "a5a4a89d",
+    "synthwave_drive": "25cc43a",
+    "trap_night": "77206b6e",
+    "dnb_runner": "58ac31d4",
+    "bossa_cafe": "d218dd76",
+    "classical_grand": "ab27e22b",
+    "corporate_bright": "6f084c43",
+    "chiptune_8bit": "f05c1d11"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "schema": "bgm-pet/1",
+  "name": "Beat Fox",
+  "frameW": 128,
+  "frameH": 128,
+  "sheet": "pet/pet_sheet.png",
+  "sheet2x": "pet/pet_sheet@2x.png",
+  "anchor": "bottom-center",
+  "facing": "right",
+  "headphones": "baked",
+  "shadow": "separate",
+  "license": "CC0",
+  "states": {
+    "walk": {
+      "row": 0,
+      "frames": 8,
+      "fps": 10,
+      "loop": true
+    },
+    "idle": {
+      "row": 1,
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "listen": {
+      "row": 2,
+      "frames": 6,
+      "fps": "bpm",
+      "loop": true
+    },
+    "sway": {
+      "row": 3,
+      "frames": 8,
+      "fps": "bpm",
+      "loop": true
+    },
+    "dance": {
+      "row": 4,
+      "frames": 8,
+      "fps": "bpm",
+      "loop": true
+    },
+    "conduct": {
+      "row": 5,
+      "frames": 6,
+      "fps": "bpm",
+      "loop": true
+    },
+    "work": {
+      "row": 6,
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    "sleep": {
+      "row": 7,
+      "frames": 4,
+      "fps": 2,
+      "loop": true
+    }
+  },
+  "genreState": {
+    "lofi": "sway",
+    "jazz": "sway",
+    "bossa": "sway",
+    "ambient": "sway",
+    "classical": "conduct",
+    "house": "dance",
+    "synthwave": "dance",
+    "trap": "dance",
+    "dnb": "dance",
+    "chiptune": "dance",
+    "cinematic": "conduct",
+    "corporate": "conduct"
+  }
+}

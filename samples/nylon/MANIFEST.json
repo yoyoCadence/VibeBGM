@@ -1,0 +1,67 @@
+{
+  "id": "nylon",
+  "name": "Nylon Guitar",
+  "family": "guitar",
+  "engineInst": "nylon",
+  "sampleRate": 32000,
+  "bitDepth": 16,
+  "channels": 1,
+  "license": {
+    "type": "CC0-ready",
+    "current": "generated-physical-model",
+    "note": "Deterministic band-limited additive model (zero-aliasing), royalty-free. Replace with CC0 recordings by keeping filenames or editing zones[].url."
+  },
+  "dropIn": {
+    "source": "VCSL CC0: classical/nylon guitar",
+    "instructions": "Sustained/struck notes at the listed roots; keep filenames or edit zones[].url + root."
+  },
+  "zones": [
+    {
+      "url": "samples/nylon/nylon_E2.wav",
+      "root": 40,
+      "lo": 0,
+      "hi": 46,
+      "loopable": false,
+      "peakDbfs": -3
+    },
+    {
+      "url": "samples/nylon/nylon_E3.wav",
+      "root": 52,
+      "lo": 47,
+      "hi": 56,
+      "loopable": false,
+      "peakDbfs": -3
+    },
+    {
+      "url": "samples/nylon/nylon_C4.wav",
+      "root": 60,
+      "lo": 57,
+      "hi": 66,
+      "loopable": false,
+      "peakDbfs": -3
+    },
+    {
+      "url": "samples/nylon/nylon_C5.wav",
+      "root": 72,
+      "lo": 67,
+      "hi": 78,
+      "loopable": false,
+      "peakDbfs": -3
+    },
+    {
+      "url": "samples/nylon/nylon_C6.wav",
+      "root": 84,
+      "lo": 79,
+      "hi": 127,
+      "loopable": false,
+      "peakDbfs": -3
+    }
+  ],
+  "adsr": {
+    "a": 0.002,
+    "d": 0.2,
+    "s": 0.5,
+    "r": 0.25
+  },
+  "pitchRandCents": 3
+}

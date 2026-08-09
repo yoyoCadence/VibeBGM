@@ -1,0 +1,27 @@
+{
+  "id": "apad",
+  "name": "Ambient Evolving Pad",
+  "family": "pad",
+  "engineInst": "apad",
+  "sampleRate": 32000,
+  "bitDepth": 16,
+  "channels": 1,
+  "license": {
+    "type": "CC0-ready",
+    "current": "generated-physical-model",
+    "note": "Deterministic warm evolving pad (band-limited, zero-aliasing, slow filter motion), royalty-free. Replace with CC0 ambient texture/pad notes by keeping filenames or editing zones[].url."
+  },
+  "dropIn": {
+    "source": "Freesound (filter CC0): search 'ambient pad' / 'warm texture'",
+    "instructions": "Long sustained pad notes at C2/C3/C4/C5/C6; keep filenames or edit zones[].url + root."
+  },
+  "zones": [
+    { "url": "samples/apad/apad_C2.wav", "root": 36, "lo": 0,  "hi": 41,  "loopable": false, "peakDbfs": -3.0 },
+    { "url": "samples/apad/apad_C3.wav", "root": 48, "lo": 42, "hi": 54,  "loopable": false, "peakDbfs": -3.0 },
+    { "url": "samples/apad/apad_C4.wav", "root": 60, "lo": 55, "hi": 66,  "loopable": false, "peakDbfs": -3.0 },
+    { "url": "samples/apad/apad_C5.wav", "root": 72, "lo": 67, "hi": 77,  "loopable": false, "peakDbfs": -3.0 },
+    { "url": "samples/apad/apad_C6.wav", "root": 84, "lo": 78, "hi": 127, "loopable": false, "peakDbfs": -3.0 }
+  ],
+  "adsr": { "a": 0.6, "d": 0.4, "s": 0.9, "r": 0.8 },
+  "pitchRandCents": 3
+}

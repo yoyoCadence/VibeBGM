@@ -1,0 +1,51 @@
+{
+  "id": "pluck",
+  "name": "House Pluck / Stab",
+  "family": "synth",
+  "engineInst": "pluck",
+  "sampleRate": 32000,
+  "bitDepth": 16,
+  "channels": 1,
+  "license": {
+    "type": "CC0-ready",
+    "current": "generated-physical-model",
+    "note": "Deterministic band-limited additive model (zero-aliasing), royalty-free. Replace with CC0 recordings by keeping filenames or editing zones[].url."
+  },
+  "dropIn": {
+    "source": "Freesound CC0: 'synth pluck' / 'stab'",
+    "instructions": "Sustained/struck notes at the listed roots; keep filenames or edit zones[].url + root."
+  },
+  "zones": [
+    {
+      "url": "samples/pluck/pluck_C3.wav",
+      "root": 48,
+      "lo": 0,
+      "hi": 54,
+      "loopable": false,
+      "peakDbfs": -3
+    },
+    {
+      "url": "samples/pluck/pluck_C4.wav",
+      "root": 60,
+      "lo": 55,
+      "hi": 66,
+      "loopable": false,
+      "peakDbfs": -3
+    },
+    {
+      "url": "samples/pluck/pluck_C5.wav",
+      "root": 72,
+      "lo": 67,
+      "hi": 127,
+      "loopable": false,
+      "peakDbfs": -3
+    }
+  ],
+  "adsr": {
+    "a": 0.002,
+    "d": 0.15,
+    "s": 0.4,
+    "r": 0.15
+  },
+  "pitchRandCents": 3
+}

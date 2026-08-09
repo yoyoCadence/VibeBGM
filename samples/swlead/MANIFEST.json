@@ -1,0 +1,26 @@
+{
+  "id": "swlead",
+  "name": "Synthwave Saw Lead",
+  "family": "synth",
+  "engineInst": "swlead",
+  "sampleRate": 32000,
+  "bitDepth": 16,
+  "channels": 1,
+  "license": {
+    "type": "CC0-ready",
+    "current": "generated-physical-model",
+    "note": "Deterministic 3-voice saw lead (band-limited, zero-aliasing, delayed vibrato), royalty-free. Replace with CC0 analog lead notes by keeping filenames or editing zones[].url."
+  },
+  "dropIn": {
+    "source": "Freesound (filter CC0): search 'analog lead' / 'saw lead'",
+    "instructions": "Lead notes at C3/C4/C5/C6; keep filenames or edit zones[].url + root."
+  },
+  "zones": [
+    { "url": "samples/swlead/swlead_C3.wav", "root": 48, "lo": 0,  "hi": 54,  "loopable": false, "peakDbfs": -3.0 },
+    { "url": "samples/swlead/swlead_C4.wav", "root": 60, "lo": 55, "hi": 66,  "loopable": false, "peakDbfs": -3.0 },
+    { "url": "samples/swlead/swlead_C5.wav", "root": 72, "lo": 67, "hi": 77,  "loopable": false, "peakDbfs": -3.0 },
+    { "url": "samples/swlead/swlead_C6.wav", "root": 84, "lo": 78, "hi": 127, "loopable": false, "peakDbfs": -3.0 }
+  ],
+  "adsr": { "a": 0.008, "d": 0.2, "s": 0.6, "r": 0.18 },
+  "pitchRandCents": 3
+}
