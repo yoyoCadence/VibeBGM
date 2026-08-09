@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "project_name": "BGM Studio",
+  "source_revision": "13c60cf",
+  "generated_at": "2026-08-09T21:15:00+08:00",
+  "purpose": "Non-blocking product improvements discovered while producing an evidence-backed campaign.",
+  "opportunities": [
+    {
+      "opportunity_id": "mkt-opp-style-count-copy",
+      "priority": "high",
+      "title": "Correct stale localized Studio style-count copy",
+      "finding": "The current UI contains a localized reference to 9 HQ styles while the implementation and visible preset controls provide 12 Studio presets.",
+      "recommendation": "Update all three locale strings together and add a small assertion that the displayed count matches the preset registry.",
+      "asset_benefit": "Future raw UI captures can communicate the full 12-style value without requiring campaign-side qualification.",
+      "evidence": ["i18n.js", "studio/studio.js", "studio/golden.js"],
+      "blocks_current_campaign": false
+    },
+    {
+      "opportunity_id": "mkt-opp-studio-footer-copy",
+      "priority": "high",
+      "title": "Remove the legacy Lo-fi-only Studio footer description",
+      "finding": "A legacy footer string still describes Studio in a way that implies a narrower style scope than the current 12-preset product.",
+      "recommendation": "Rewrite the footer around high-quality offline rendering and quality inspection, then localize it consistently.",
+      "asset_benefit": "Makes full-window Studio screenshots more accurate and immediately usable as product proof.",
+      "evidence": ["i18n.js", "app.jsx"],
+      "blocks_current_campaign": false
+    },
+    {
+      "opportunity_id": "mkt-opp-showcase-state",
+      "priority": "medium",
+      "title": "Add a deterministic showcase/demo state",
+      "finding": "The strongest proof panels require several manual interactions before capture.",
+      "recommendation": "Provide a query-string demo state that selects a known seed, renders safe sample data, and expands quality and mixer panels without altering composition logic.",
+      "asset_benefit": "Reduces capture drift and makes future release campaigns reproducible.",
+      "evidence": ["app.jsx", "tests/selftest.spec.js"],
+      "blocks_current_campaign": false
+    },
+    {
+      "opportunity_id": "mkt-opp-local-boundary",
+      "priority": "high",
+      "title": "Explain local generation and CDN startup as separate boundaries",
+      "finding": "Core generation is browser-side and backend-free, but a cold start currently loads React, Babel, lamejs, and fonts from CDNs.",
+      "recommendation": "Add a concise architecture note near offline messaging, or vendor production dependencies for a fully self-contained distribution.",
+      "asset_benefit": "Supports a stronger offline claim later without ambiguity.",
+      "evidence": ["index.html", "README.md"],
+      "blocks_current_campaign": false
+    },
+    {
+      "opportunity_id": "mkt-opp-visible-reproducibility",
+      "priority": "medium",
+      "title": "Expose reproducibility proof in the product UI",
+      "finding": "Seed determinism and golden regression are strong differentiators but are mostly documented in implementation and test surfaces.",
+      "recommendation": "Add a compact, read-only reproducibility explainer showing seed, engine version, and settings scope without moving playback controls into composition state.",
+      "asset_benefit": "Turns a code-level trust claim into immediate product-visible proof.",
+      "evidence": ["studio/plan.js", "studio/golden.js", "studio/golden-hashes.json"],
+      "blocks_current_campaign": false
+    }
+  ]
+}

@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "source_repository": "https://github.com/yoyoCadence/VibeBGM",
+  "source_revision": "13c60cf",
+  "product_version": "v5.1.0",
+  "analysis_time": "2026-08-09T00:00:00+08:00",
+  "analysis_limitations": [
+    "Live runtime capture and the 81-test self-test had not yet been re-run when this model was first written.",
+    "A cold browser load currently depends on CDN-hosted React, Babel, lamejs, and Google Fonts; fully self-contained offline startup is not verified.",
+    "Optional AI prompt parsing requires a user key or separately deployed proxy and is excluded from the primary campaign story."
+  ],
+  "product_name": "BGM Studio",
+  "product_category": "browser-based procedural background music workstation",
+  "target_users": {
+    "primary": [
+      "self-media creators and streamers who need controllable background music",
+      "game and app developers who need loopable, stem-ready BGM"
+    ],
+    "secondary": [
+      "podcast and voice-content producers",
+      "shops and spaces that need repeatable background music"
+    ]
+  },
+  "primary_job_to_be_done": "Turn a style, purpose, mood, and seed into a repeatable background-music loop that can be auditioned, quality-checked, and exported in creator-ready formats.",
+  "core_problem": "Creators need background music they can shape and reproduce without relying on a backend generation service or opaque prompt-only workflow.",
+  "desired_outcome": "A controllable, reproducible track package with audio, stems, and event metadata suitable for continued production work.",
+  "core_workflow": [
+    "Choose a Live or Studio style, purpose, and optional text description.",
+    "Set BPM, loop length, mood, density, key, reverb, drums, and seed.",
+    "Generate and audition the result in the browser.",
+    "Inspect arrangement, quality, and mix-target evidence in Studio.",
+    "Export WAV, MP3, stems, region audio, or JSON as supported by the selected engine."
+  ],
+  "verified_features": [
+    {
+      "id": "feature-dual-engine",
+      "name": "Live and Studio engines",
+      "summary": "A real-time synthesis path for fast auditioning and a separate OfflineAudioContext pipeline for higher-control rendering and QA.",
+      "evidence_ids": ["evidence-live-engine", "evidence-studio-engine"],
+      "scores": {"user_importance": 5, "distinctiveness": 5, "visual_proof_strength": 5, "rapid_comprehension": 4, "evidence_confidence": 5},
+      "score_rationale": "The two-engine split is visible in the UI and maps directly to speed-versus-depth user intent."
+    },
+    {
+      "id": "feature-deterministic-seed",
+      "name": "Versioned seed determinism",
+      "summary": "Studio composition uses seeded randomness and records the engine version so the same settings, seed, and version reproduce the same event output.",
+      "evidence_ids": ["evidence-seeded-rng", "evidence-determinism-tests"],
+      "scores": {"user_importance": 5, "distinctiveness": 5, "visual_proof_strength": 3, "rapid_comprehension": 4, "evidence_confidence": 5},
+      "score_rationale": "It is a strong workflow differentiator but needs a diagram or repeated-seed proof beyond a single screen."
+    },
+    {
+      "id": "feature-style-library",
+      "name": "12 Live and 12 Studio styles",
+      "summary": "The UI exposes 12 Live styles and the Studio preset registry contains 12 dedicated composer presets.",
+      "evidence_ids": ["evidence-live-styles", "evidence-studio-presets"],
+      "scores": {"user_importance": 4, "distinctiveness": 3, "visual_proof_strength": 5, "rapid_comprehension": 5, "evidence_confidence": 5},
+      "score_rationale": "The breadth is immediately visible and useful, though style count alone is not the deepest differentiator."
+    },
+    {
+      "id": "feature-quality-pipeline",
+      "name": "Music and signal QA pipeline",
+      "summary": "Studio separates MusicQualityReport from AudioQAReport, applies Melody and Groove critics, ranks candidates, and checks golden-seed regressions.",
+      "evidence_ids": ["evidence-quality-reports", "evidence-critics", "evidence-golden-regression"],
+      "scores": {"user_importance": 5, "distinctiveness": 5, "visual_proof_strength": 4, "rapid_comprehension": 3, "evidence_confidence": 5},
+      "score_rationale": "This is a major technical differentiator and the quality dashboard can make the otherwise abstract proof visible."
+    },
+    {
+      "id": "feature-creator-exports",
+      "name": "Creator-ready exports",
+      "summary": "Studio exports WAV, MP3, stems, section regions, and JSON event data; Live exports WAV and MP3.",
+      "evidence_ids": ["evidence-export-ui", "evidence-export-implementation"],
+      "scores": {"user_importance": 5, "distinctiveness": 4, "visual_proof_strength": 5, "rapid_comprehension": 5, "evidence_confidence": 5},
+      "score_rationale": "The formats connect generation to a concrete production handoff and are directly visible in the interface."
+    },
+    {
+      "id": "feature-mixing",
+      "name": "Six-bus mix and five mix targets",
+      "summary": "Studio routes drums, bass, music, lead, FX, and master through a mix graph and provides five purpose-specific target profiles.",
+      "evidence_ids": ["evidence-mix-buses", "evidence-mix-targets"],
+      "scores": {"user_importance": 4, "distinctiveness": 4, "visual_proof_strength": 4, "rapid_comprehension": 3, "evidence_confidence": 5},
+      "score_rationale": "It demonstrates workstation depth, but needs focused cropping and concise copy."
+    },
+    {
+      "id": "feature-local-browser",
+      "name": "Browser-side procedural generation",
+      "summary": "The application is a static front end with no required application backend; music generation and reference analysis execute in the browser.",
+      "evidence_ids": ["evidence-static-runtime", "evidence-local-reference"],
+      "scores": {"user_importance": 5, "distinctiveness": 4, "visual_proof_strength": 2, "rapid_comprehension": 4, "evidence_confidence": 4},
+      "score_rationale": "The architecture is meaningful but must be stated with the CDN cold-load limitation."
+    }
+  ],
+  "differentiators": [
+    {
+      "statement": "Compared with prompt-only cloud generators, BGM Studio exposes the musical seed, arrangement controls, mix targets, stems, and event JSON in one browser workflow.",
+      "basis": "workflow and operational",
+      "qualification": "This is an observable workflow distinction, not a market-wide superiority claim."
+    },
+    {
+      "statement": "Compared with a single-preview synth, the product separates immediate Live auditioning from Studio rendering, QA, and delivery.",
+      "basis": "functional and experiential"
+    },
+    {
+      "statement": "Quality is represented by inspectable reports and regression checks rather than an unexplained quality label.",
+      "basis": "technical and operational"
+    }
+  ],
+  "proof_points": [
+    "Visible Live and Studio engine banners in the same workspace",
+    "Seed field and versioned deterministic test coverage",
+    "12-style selectors and 12 Studio preset records",
+    "Quality dashboard with music and signal reports",
+    "Golden regression and candidate ranking controls",
+    "WAV, MP3, stems, regions, and JSON export controls",
+    "Six mixer channels and five named mix-target profiles"
+  ],
+  "premium_features": [],
+  "visual_strengths": [
+    "Dense but coherent dark workstation UI with mint signal accents",
+    "Waveform, arrangement, piano-roll, quality, spectrum, and mix visualizers",
+    "Directly visible style cards, transport controls, quality badges, and export buttons",
+    "A friendly headphone-wearing desktop pet that softens the technical character"
+  ],
+  "visually_weak_but_strategic": [
+    "Seed determinism is not self-evident from one screenshot.",
+    "Local browser architecture and licensing boundaries require explanatory composition.",
+    "Golden regression is valuable but buried deep in the Studio quality controls."
+  ],
+  "brand_personality": ["precise", "creator-focused", "playful", "technical", "calmly futuristic"],
+  "technical_strengths": [
+    "Symbolic composition and signal rendering are separated.",
+    "Music-output changes are guarded by versioned golden event hashes.",
+    "The static application has no build step or required backend.",
+    "Sample manifests carry license and technical metadata."
+  ],
+  "maturity_signals": [
+    "Engine version v5.1.0",
+    "Repository-documented 81/81 self-test state",
+    "12-style golden event-hash baseline",
+    "34 registered sample packs documented in the current test coverage"
+  ],
+  "constraints": [
+    "Studio offline rendering can take roughly tens of seconds for a 32-second loop.",
+    "MP3 export depends on the current CDN-loaded lamejs encoder.",
+    "The application uses browser-side Babel and React development builds in the current prototype.",
+    "The product is not deployed as a public hosted application yet."
+  ],
+  "weak_or_confusing_areas": [
+    "The page is long and presents many advanced controls at once.",
+    "Some localized descriptive strings still say nine HQ styles although the registry and primary UI copy expose twelve.",
+    "Offline availability can be misunderstood because computation is local but cold-load dependencies remain remote.",
+    "AI prompt controls can distract from the stronger deterministic procedural story."
+  ],
+  "unknowns": [
+    "No public deployment, usage analytics, customer evidence, or pricing model is present.",
+    "Cross-browser behavior beyond the documented Playwright path was not independently verified for this campaign."
+  ],
+  "excluded_claims": [
+    "fully self-contained offline application",
+    "AI-generated music",
+    "best, fastest, or only music generator",
+    "studio-recording realism",
+    "publicly deployed or production-ready service"
+  ],
+  "evidence_map": [
+    {"evidence_id": "evidence-live-engine", "path": "audio-engine.js", "locator": "window.BGMEngine", "status": "observed"},
+    {"evidence_id": "evidence-studio-engine", "path": "studio/studio.js", "locator": "window.BGMStudio and OfflineAudioContext render path", "status": "observed"},
+    {"evidence_id": "evidence-seeded-rng", "path": "studio/plan.js", "locator": "mulberry32 seeded random helper used by composition modules", "status": "observed"},
+    {"evidence_id": "evidence-determinism-tests", "path": "studio/studio.js", "locator": "runTests deterministic event and hash assertions", "status": "observed"},
+    {"evidence_id": "evidence-live-styles", "path": "styles-data.js", "locator": "window.BGM_STYLES", "status": "observed"},
+    {"evidence_id": "evidence-studio-presets", "path": "studio/studio.js", "locator": "window.BGM_PRESETS", "status": "observed"},
+    {"evidence_id": "evidence-quality-reports", "path": "studio/quality.js", "locator": "MusicQualityReport analysis", "status": "observed"},
+    {"evidence_id": "evidence-critics", "path": "studio/critics.js", "locator": "MelodyCritic and GrooveCritic", "status": "observed"},
+    {"evidence_id": "evidence-golden-regression", "path": "studio/golden.js", "locator": "20 fixed seeds and ALL_PRESETS", "status": "observed"},
+    {"evidence_id": "evidence-export-ui", "path": "app.jsx", "locator": "hqExport controls", "status": "observed"},
+    {"evidence_id": "evidence-export-implementation", "path": "studio/studio.js", "locator": "exportWav/exportMp3/exportStems/exportRegions/exportJSON", "status": "observed"},
+    {"evidence_id": "evidence-mix-buses", "path": "studio/mix.js", "locator": "drums/bass/music/lead/fx/master bus graph", "status": "observed"},
+    {"evidence_id": "evidence-mix-targets", "path": "studio/mixtargets.js", "locator": "five target profiles", "status": "observed"},
+    {"evidence_id": "evidence-static-runtime", "path": "index.html", "locator": "static script-loaded application entry point", "status": "observed"},
+    {"evidence_id": "evidence-local-reference", "path": "studio/reference.js", "locator": "feature-profile-only reference analysis", "status": "observed"}
+  ]
+}

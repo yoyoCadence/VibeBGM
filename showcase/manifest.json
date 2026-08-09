@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "project": "BGM Studio",
+  "assets": [
+    {
+      "id": "hero",
+      "order": 1,
+      "file": "01-hero.png",
+      "role": "hero"
+    },
+    {
+      "id": "dual-engine",
+      "order": 2,
+      "file": "02-dual-engine.png",
+      "role": "feature"
+    },
+    {
+      "id": "determinism",
+      "order": 3,
+      "file": "03-determinism.png",
+      "role": "feature"
+    },
+    {
+      "id": "quality-pipeline",
+      "order": 4,
+      "file": "04-quality-pipeline.png",
+      "role": "feature"
+    },
+    {
+      "id": "mix-and-delivery",
+      "order": 5,
+      "file": "05-mix-and-delivery.png",
+      "role": "feature"
+    },
+    {
+      "id": "creator-exports",
+      "order": 6,
+      "file": "06-creator-exports.png",
+      "role": "feature"
+    },
+    {
+      "id": "local-workstation",
+      "order": 7,
+      "file": "07-local-workstation.png",
+      "role": "feature"
+    }
+  ],
+  "hero": "hero.png",
+  "thumbnail": "thumbnail.png",
+  "visual_signature": {
+    "palette": [
+      "#0c0d12",
+      "#121420",
+      "#00e5a0"
+    ],
+    "typography": [
+      "Manrope",
+      "JetBrains Mono"
+    ],
+    "spatial_model": "A measured seed-to-signal score line that branches into loops, buses, and stems.",
+    "surface_language": "Near-black workstation panels, fine phosphor grain, thin calibrated rails.",
+    "image_making": "Exact live UI captures plus deterministic composition and one abstract generated background plate.",
+    "motion_impression": "Left-to-right pulse resolving into synchronized delivery rails.",
+    "product_specific_motif": "Seed, versioned fingerprint, waveform, quality checkpoints, bus split, and stem delivery."
+    ,
+    "dominant_mood": "Quietly futuristic, precise, creator-owned, and auditable.",
+    "composition_language": "Editorial score lines that turn a seed into waveform, checkpoints, buses, and delivery stems.",
+    "color_character": "Near-black and midnight surfaces with mint reserved for active or verified signal.",
+    "graphic_motif": "One seed node emits calibrated rails that branch and resolve into versioned music-delivery structures.",
+    "typography_character": "Large Manrope outcome statements paired with compact JetBrains Mono evidence labels.",
+    "device_usage": "No device mockups; real desktop UI appears as exact product-native crops.",
+    "generation_style": "One abstract text-free environment plate under deterministic copy, diagrams, and exact live UI captures."
+  },
+  "campaign": "campaign.json",
+  "metadata": {
+    "product_model": "metadata/product-model.json",
+    "storyboard": "metadata/storyboard.json",
+    "claims": "metadata/claims.json",
+    "art_direction": "metadata/art-direction.json",
+    "marketing_review": "metadata/marketing-review.json",
+    "marketing_opportunities": "metadata/marketing-opportunities.json"
+  },
+  "contact_sheet": "contact-sheet.png"
+}

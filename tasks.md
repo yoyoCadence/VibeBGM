@@ -109,6 +109,10 @@
 
 ---
 
+## Marketing
+
+- **MKT1. Evidence-backed product marketing asset campaign** — DONE (2026-08-09): created a complete `showcase/` package with seven verified campaign assets, real UI proof, metadata, thumbnail, contact sheet, provenance, and passing contract/image QA reports.
+
 ## Done
 
 - M1 — Prototype 遷移進 Git repository(見上)
