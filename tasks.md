@@ -6,6 +6,10 @@
 
 ---
 
+## 旋律個案 · DONE
+
+- 完成 [Undertow 與 Roja 的樂譜及比較](research/undertow/README.md)。Roja 的試聽回饋待補。
+
 ## Migration / Initialization
 
 ### M1. Prototype 遷移進 Git repository — DONE(2026-08-09)
