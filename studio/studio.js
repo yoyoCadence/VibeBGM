@@ -107,7 +107,7 @@ window.BGM_PRESETS = {
   'use strict';
 
   const Studio = {
-    ENGINE_VERSION: 'v5.1.0', mixTarget: 'streaming_preview',
+    ENGINE_VERSION: 'v5.2.0', mixTarget: 'streaming_preview',
     last: null, lastRender: null, playCtx: null, src: null, gain: null, analyser: null,
     playing: false, startTime: 0, vol: 0.9, mixState: {}, _mixApply: {},
     stemBuffers: null, busGains: null, stemSources: null, previewMode: false, renderJobId: 0,
