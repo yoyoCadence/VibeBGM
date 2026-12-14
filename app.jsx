@@ -770,6 +770,11 @@ function App() {
         flash(t('pb_applied') + ' · ' + r.matches.map((m) => m.label).join(' · '));
       }} />
 
+      <div className="ctl-top" style={{margin:'12px 0', flexWrap:'wrap'}}>
+        <span className="ctl-label"><a href={'melody-lab.html?lang='+lang} style={{color:'inherit'}}>{window.bgmField('melodyLab',lang).t} ↗</a>
+        <InfoDot id="melodyLab" lang={lang} howLabel={t('help_how')} /></span>
+        <span className="tone-live-tag">⚡ {t('tone_live')}</span>
+      </div>
       <EngineBanner kind="live" name={t('live_name')} desc={t('live_desc')} open={liveOpen} onToggle={() => setLiveOpen((v) => !v)} status={liveStatus} />
       {liveOpen && (<React.Fragment>
       <main className="grid">

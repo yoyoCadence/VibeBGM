@@ -9,6 +9,11 @@
   'use strict';
 
   const F = {
+    melodyLab: {
+      zh: { t: '旋律實驗室', what: '在相同伴奏下盲聽三條旋律。', how: '依喜好排序後生成下一輪。實驗獨立保存，不改工作站的曲子。' },
+      en: { t: 'Melody Lab', what: 'Compare three melodies over one backing.', how: 'Rank them to generate the next round. Your session stays separate from the main track.' },
+      ja: { t: '旋律ラボ', what: '同じ伴奏で3つの旋律を聴き比べます。', how: '好みの順で次の候補を作成します。作業中の曲は変更されません。' }
+    },
     // ---- v1 / shared controls ----
     style: {
       zh: { t: '風格', what: '決定整首曲子的樂器、和弦走向與節奏個性。', how: '先選風格,再用下方參數微調。換風格會自動帶入該風格的合適速度與混響。' },

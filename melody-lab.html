@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Melody Lab · BGM Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101316;color:#f3f3ec;font:16px/1.55 system-ui,sans-serif}
+main{max-width:800px;margin:auto;padding:30px 5vw 80px}header,nav,.row,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.line{justify-content:space-between}header{border-bottom:1px solid #373d40;padding-bottom:20px}
+a,summary{color:#c1f5a0;text-decoration:none;cursor:pointer}small,output{font:13px monospace;letter-spacing:.07em;color:#afbcbc}
+h1{font-size:clamp(30px,6vw,48px);margin:28px 0 4px;letter-spacing:-.04em}p{color:#bac5c5;margin:8px 0 18px}
+button,select{cursor:pointer;color:inherit;font:inherit;background:#292f32;border:1px solid #43494b;border-radius:10px;padding:10px 13px;min-height:44px}
+button:disabled{opacity:.45;cursor:default}button:not(:disabled):hover,select:hover{border-color:#c1f5a0}
+.row{background:#191e21;border:1px solid #343a3b;border-radius:16px;padding:14px;margin-top:10px}
+.row strong{font-size:24px;color:#c1f5a0;min-width:26px}.row button:first-of-type{flex:1}
+.row.active{border-color:#bcf39c}audio{width:100%;margin:15px 0}#order{color:#fbc486;font-size:22px}
+#save{background:#bbf395;color:#132213;font-weight:700;flex:1}nav{margin:14px 0 24px}
+details{padding:14px 0;border-top:1px solid #343a3b}#status{color:#fbc486}#chart{display:grid;grid-template-columns:1fr auto;gap:6px}
+@media(max-width:480px){.row{gap:6px;padding:10px}.row button{font-size:14px;padding:9px}.row strong{min-width:18px}main{padding-top:17px}}
+</style>
+<main>
+<header><a href="index.html" id="home">◐ BGM STUDIO</a><select id="lang" aria-label="Language"><option value="zh">繁中</option><option value="en">EN</option><option value="ja">日本語</option></select></header>
+<h1 id="title"></h1><div class="line"><output id="round"></output><small>128 BPM · D MINOR · 8 BARS</small></div>
+<p id="intro"></p>
+<div id="choices"></div>
+<audio controls id="player" preload="none"></audio>
+<div class="line"><span id="ranking"></span><strong id="order" aria-live="polite"></strong></div>
+<nav><button id="clear"></button><button id="save"></button></nav>
+<div id="status" role="status"></div>
+<details><summary id="why"></summary><p id="explain"></p><div id="chart"></div></details>
+<details open><summary id="history"></summary><p id="local"></p><nav><button id="undo"></button><button id="redo"></button><button id="download"></button><button id="load"></button></nav>
+<input type="file" id="file" accept=".json" hidden><div id="logs"></div></details>
+</main>
+<script src="studio/melody-lab.js"></script>
+<script src="studio/lab-audio.js"></script>
+<script src="studio/lab-ui.js"></script>
+</html>

@@ -5,7 +5,7 @@
 > 支援匯入音檔/影片做變調重混、WAV/MP3/分軌/JSON 匯出,以及可量化、可回歸、可自動修正的音樂品質系統。
 > 核心工作流程不需後端或雲端算力；目前冷啟動仍會從 CDN 載入 React、Babel、lamejs 與字型資源。
 
-**Repository:** <https://github.com/yoyoCadence/VibeBGM> · 引擎版本 **v5.1.0** · 自測 **81/81** · 部署目標:GitHub Pages(見 [部署](#部署github-pages))
+**Repository:** <https://github.com/yoyoCadence/VibeBGM> · 引擎版本 **v5.2.0** · 自測 **81/81** · 部署目標:GitHub Pages(見 [部署](#部署github-pages))
 **專案治理:** [AGENTS.md](AGENTS.md)(協作契約與修改規則)· [tasks.md](tasks.md)(execution backlog)· [task.md](task.md)(prototype 開發日誌)· [test-plan.md](test-plan.md)(發版門檻)
 
 <p align="center">
@@ -426,7 +426,11 @@ UI 最底 **Pro 面板 → 執行測試**,或呼叫 `await BGMStudio.runTests()`
 - 新增 16 個佔位取樣 + 8 個樂器/鼓組 manifest,並登記進資產合約(總 80 項、19 family)。
 - **九風格 golden 全部 20/20**,既有七風格無回歸;兩新風格離線算繪 AudioQA 通過(peak −1.01 dBFS、零破音)。引擎版本 bump 至 **v3.4.0**。
 
-### v5.1.0(本次)— Composer v2 Phase 5c:低音層脈動化(R9)
+### v5.2.0 — [旋律實驗室](melody-lab.md)
+
+- [開啟盲聽](melody-lab.html) · 只改音高的三選排序，保留冠軍，偏好學習、WAV 與可重播 JSON。既有 12 種 Studio 風格的事件雜湊不變。
+
+### v5.1.0— Composer v2 Phase 5c:低音層脈動化(R9)
 第三輪盲測(R8 換 native-node 後低音仍難聽、與 Live 有差距):證明差距不在發聲方式,在**低音層編曲密度**。挖 Live 低音配方(根音 −12、每小節 2–4 顆短衰減音、midi 50 以下無他物)對照 Studio,發現 cinematic/ambient/classical 的低音都是**一顆音撐滿整小節**(100% coverage 的不換氣踏板)→ 持續壓耳 → 聽 5 秒就煩躁。
 - **三處長踏板改寫成 Live 式脈動**(`composition.js`,只動這 3 個 preset 的 bass 事件):cinematic 一小節兩顆衰減根音(1.7+1.5 拍)、ambient sub 留 28% 小節尾氣口、classical two-feel(根音+五度/根音,有間隙)。synthvoices 對應把 subbass/adrone 的 ADSR sustain 降低、release 縮短,長音真衰減而非平推。
 - **反 drone 不變量**(selftest):midi<48 低音**單音時長 ≤80% 小節**——genre-neutral,catch 牆式踏板卻放行密集但正當的低音(jazz walking bass 時間覆蓋 95% 但每音是短撥奏,longest note 僅 23% 小節)。曾試「union coverage ≤92%」被 jazz 誤殺,改用 longest-note 才對。
