@@ -969,7 +969,7 @@ function App() {
               </button>
             </div>
             <SpeedRow rate={liveRate} onSpeed={liveSpeed} mode={liveSpMode} onMode={liveSpeedMode} t={t} label={<span>{t('speed_h')}<InfoDot id="speed" lang={lang} howLabel={t('help_how')} /></span>} />
-            <HitSync setting={st.bpm} played={compInfo ? compInfo.bpm : st.bpm} beatsPerBar={S.beats || 4} rate={liveRate} t={t}
+            <HitSync engine="live" setting={st.bpm} played={compInfo ? compInfo.bpm : st.bpm} beatsPerBar={S.beats || 4} rate={liveRate} t={t}
               onApply={(bpm) => { update({ bpm }, true); flash(t('sync_applied').replace('{bpm}', String(bpm))); }} />
             <div className="adaptive">
               <div className="ms-label">{t('layer_h')}<InfoDot id="adaptive" lang={lang} howLabel={t('help_how')} /><span className="tone-live-tag">⚡ {t('tone_live')}</span></div>
@@ -1091,6 +1091,10 @@ function App() {
           </div>
           <SeekBar pos={hqPos} durationSec={(window.BGMStudio.last ? window.BGMStudio.last.plan.loopSec : (st.loopSec || 30)) / hqRate} onSeek={hqSeek} disabled={!hq.playing} />
           <SpeedRow rate={hqRate} onSpeed={hqSpeed} mode={hqSpMode} onMode={hqSpeedMode} t={t} label={<span>{t('speed_h')}<InfoDot id="speedStudio" lang={lang} howLabel={t('help_how')} /></span>} />
+          {hq.plan && (
+            <HitSync engine="studio" setting={st.bpm} played={hq.plan.bpm} beatsPerBar={hq.plan.beatsPerBar || 4} rate={hqRate} t={t}
+              onApply={(bpm) => { update({ bpm }, true); flash(t('sync_applied').replace('{bpm}', String(bpm))); }} />
+          )}
         </div>
 
         <StudioGroup icon="🎼" title={t('grp_create')} sub={t('grp_create_sub')} tip={t('grp_create_tip')} open={grpOpen.create} onToggle={() => toggleGrp('create')}>

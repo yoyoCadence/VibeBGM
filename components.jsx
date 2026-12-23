@@ -288,13 +288,15 @@ function SpeedRow({ rate, onSpeed, mode, onMode, label, t }) {
   );
 }
 
-// Hit-point sync (tasks.md P3): cue times from a video or game → where each lands on the Live beat grid,
+// Hit-point sync (tasks.md P3): cue times from a video or game → where each lands on the beat grid,
+// for Live or Studio (both grids start at 0 s in the exported file),
 // plus nearby tempo settings at which every cue falls on a beat (or a bar line). Logic in sync.js.
-function HitSync({ setting, played, beatsPerBar, rate, t, onApply }) {
-  const [open, setOpen] = useState(() => localStorage.getItem('bgm_sync_open') === '1');
+function HitSync({ engine, setting, played, beatsPerBar, rate, t, onApply }) {
+  const openKey = 'bgm_sync_open' + (engine === 'studio' ? '_studio' : '');
+  const [open, setOpen] = useState(() => localStorage.getItem(openKey) === '1');
   const [text, setText] = useState(() => localStorage.getItem('bgm_sync_markers') || '');
   const [grid, setGrid] = useState('beat');
-  useEffect(() => { localStorage.setItem('bgm_sync_open', open ? '1' : '0'); }, [open]);
+  useEffect(() => { localStorage.setItem(openKey, open ? '1' : '0'); }, [open]);
   useEffect(() => { localStorage.setItem('bgm_sync_markers', text); }, [text]);
   const S = window.BGMSync;
   const { times, bad } = S.parseMarkers(text);
@@ -303,7 +305,7 @@ function HitSync({ setting, played, beatsPerBar, rate, t, onApply }) {
   const fits = S.suggest(times, { setting, shift: played - setting, rate, beatsPerBar, grid });
   const fmtMs = (ms) => (ms > 0 ? '+' : ms < 0 ? '−' : '±') + Math.abs(ms) + ' ms';
   return (
-    <div className={'hitsync' + (open ? ' open' : '')}>
+    <div className={'hitsync ' + (engine || 'live') + (open ? ' open' : '')}>
       <button className="hitsync-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>🎯 {t('sync_h')} {open ? '▴' : '▾'}</button>
       {open && (
         <div className="hitsync-body">
