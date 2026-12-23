@@ -458,7 +458,7 @@ function histTimeAgo(ts, lang) {
   if (s < 3600) return Math.floor(s / 60) + (lang === 'en' ? 'm' : (lang === 'ja' ? '分前' : '分前'));
   const d = new Date(ts); return d.toLocaleTimeString(lang === 'en' ? 'en-US' : lang === 'ja' ? 'ja-JP' : 'zh-TW', { hour: '2-digit', minute: '2-digit' });
 }
-function HistoryPanel({ items, lang, t, onApply, onRemove, onClear, onToggleFav, onExport, onImport }) {
+function HistoryPanel({ items, lang, t, onApply, onRemove, onClear, onToggleFav, onShare, onExport, onImport }) {
   const [open, setOpen] = useState(null);
   const [fEngine, setFEngine] = useState('all');
   const [fStyle, setFStyle] = useState('all');
@@ -518,6 +518,7 @@ function HistoryPanel({ items, lang, t, onApply, onRemove, onClear, onToggleFav,
                     </div>
                     <div className="hist-actions">
                       <button className="btn-apply" onClick={() => onApply(it)}>{t('hist_apply')}</button>
+                      <button className="mini-btn hist-share" onClick={() => onShare(it)} title={t('hist_share_tip')}>🔗 {t('hist_share')}</button>
                       <button className="mini-btn" onClick={() => onRemove(it.id)}>{t('hist_remove')}</button>
                     </div>
                   </div>
