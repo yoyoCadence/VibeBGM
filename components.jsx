@@ -488,7 +488,7 @@ function histTimeAgo(ts, lang) {
   if (s < 3600) return Math.floor(s / 60) + (lang === 'en' ? 'm' : (lang === 'ja' ? '分前' : '分前'));
   const d = new Date(ts); return d.toLocaleTimeString(lang === 'en' ? 'en-US' : lang === 'ja' ? 'ja-JP' : 'zh-TW', { hour: '2-digit', minute: '2-digit' });
 }
-function HistoryPanel({ items, lang, t, onApply, onRemove, onClear, onToggleFav, onShare, onRename, onTag, onExport, onImport }) {
+function HistoryPanel({ items, lang, t, onApply, onRemove, onClear, onToggleFav, onShare, onRename, onTag, onBatchExport, batch, batchMax, onExport, onImport }) {
   const [open, setOpen] = useState(null);
   const [fEngine, setFEngine] = useState('all');
   const [fStyle, setFStyle] = useState('all');
@@ -517,6 +517,7 @@ function HistoryPanel({ items, lang, t, onApply, onRemove, onClear, onToggleFav,
   const hasTag = (it) => tagSel === 'all' || (it.tags || []).some((g) => g.toLowerCase() === tagSel);
   const filtered = items.filter((it) => (fEngine === 'all' || it.engine === fEngine) && (fStyle === 'all' || it.styleKey === fStyle) && (!favOnly || it.fav) && hasTag(it) && matches(it));
   const favCount = items.filter((it) => it.fav).length;
+  const liveShown = filtered.filter((it) => it.engine === 'v1').length;   // the batch export renders Live entries only
 
   // group by day (items already newest-first)
   const groups = []; let cur = null;
@@ -545,6 +546,10 @@ function HistoryPanel({ items, lang, t, onApply, onRemove, onClear, onToggleFav,
         <input className="hist-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
           placeholder={t('hist_search_ph')} aria-label={t('hist_search_ph')} />
         <span className="hist-bar-sp" />
+        <button className="mini-btn hist-batch" onClick={() => onBatchExport(filtered)} disabled={!liveShown || !!batch}
+          title={t('hist_batch_tip').replace('{max}', String(batchMax))}>
+          {batch ? `${t('hist_batch_busy')} ${batch.done}/${batch.total}` : `▤ WAV × ${Math.min(liveShown, batchMax)}`}
+        </button>
         <button className="mini-btn" onClick={onExport} disabled={!items.length}>↥ {t('hist_export')}</button>
         <button className="mini-btn" onClick={() => fileRef.current.click()}>↧ {t('hist_import')}</button>
         <input ref={fileRef} type="file" hidden accept="application/json,.json" onChange={(e) => { if (e.target.files[0]) onImport(e.target.files[0]); e.target.value = ''; }} />

@@ -53,6 +53,11 @@ jobs:
           BASE_URL: http://localhost:8080
         run: npx playwright test tests/share-link.spec.js --reporter=list
 
+      - name: Run batch export test
+        env:
+          BASE_URL: http://localhost:8080
+        run: npx playwright test tests/batch-export.spec.js --reporter=list
+
       - name: Upload report
         if: always()
         uses: actions/upload-artifact@v4
