@@ -12,6 +12,8 @@ function loadSaved() {
   catch (e) { return Object.assign({}, DEFAULTS); }
 }
 
+const HIST_MAX = 500;
+
 function download(blob, name) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a'); a.href = url; a.download = name;
@@ -629,6 +631,11 @@ function App() {
 
   /* ---- generation history (params-only snapshots; no audio stored) ---- */
   uE(() => { try { localStorage.setItem('bgm_history', JSON.stringify(history)); } catch (e) {} }, [history]);
+  // cap the list at HIST_MAX, but never drop a starred entry to make room
+  const capHistory = (list) => {
+    let room = Math.max(0, HIST_MAX - list.filter((e) => e.fav).length);
+    return list.filter((e) => e.fav || room-- > 0);
+  };
   const nextSeq = () => { let n = parseInt(localStorage.getItem('bgm_seq') || '0', 10) + 1; localStorage.setItem('bgm_seq', String(n)); return n; };
   const recordHistory = (engine, stSnap) => {
     const snapSt = { ...(stSnap || st) };
@@ -637,7 +644,7 @@ function App() {
       snap: { st: snapSt, hqPreset, hqPurpose, mixTarget, loudnessNorm, loudTarget, instSwap: JSON.parse(JSON.stringify(hqInstSwap || {})), sectionVars: JSON.parse(JSON.stringify(hqSectionVars || {})), melodyPreset: hqMelody, melodyCustom: JSON.parse(JSON.stringify(hqMelodyCustom || {})), melodyOn: hqMelodyOn, mixState: JSON.parse(JSON.stringify(mixState || {})), tone: JSON.parse(JSON.stringify(tone || {})), useRealSmp, intensity: hqIntensity, liveIntensity, loop: hqLoop, speed: { liveRate, liveSpMode, hqRate, hqSpMode } },
       quality: (engine === 'pro' && hq.quality) ? { commercial: hq.quality.commercialReadinessScore, pass: hq.quality.pass } : null
     };
-    setHistory((prev) => [entry, ...prev].slice(0, 500));
+    setHistory((prev) => capHistory([entry, ...prev]));
     flash(t('toast_recorded'));
   };
   const applyHistory = (it) => {
@@ -685,7 +692,9 @@ function App() {
     flash(t('hist_apply'));
   };
   const removeHistory = (id) => setHistory((prev) => prev.filter((e) => e.id !== id));
-  const clearHistory = () => setHistory([]);
+  const toggleFavHistory = (id) => setHistory((prev) => prev.map((e) => (e.id === id ? { ...e, fav: !e.fav } : e)));
+  // Clear keeps starred entries; only remove them one by one
+  const clearHistory = () => setHistory((prev) => prev.filter((e) => e.fav));
   const exportHistory = () => {
     const blob = new Blob([JSON.stringify({ schema: 'bgm-studio-history/1', exportedAt: new Date().toISOString(), count: history.length, items: history }, null, 2)], { type: 'application/json' });
     download(blob, `BGM_history_${new Date().toISOString().slice(0, 10)}.json`);
@@ -700,7 +709,7 @@ function App() {
       setHistory((prev) => {
         const byId = {}; prev.forEach((e) => { byId[e.id] = 1; });
         const add = valid.filter((e) => !byId[e.id]);
-        return [...add, ...prev].sort((a, b) => b.ts - a.ts).slice(0, 500);
+        return capHistory([...add, ...prev].sort((a, b) => b.ts - a.ts));
       });
       flash(t('toast_imported'));
     } catch (e) { flash(t('toast_importfail'), true); }
@@ -914,7 +923,7 @@ function App() {
       <EngineBanner kind="history" name={t('hist_h')} desc={t('studio_visual_sub')} open={histOpen} onToggle={() => setHistOpen((v) => !v)} status={<span className="eb-pill">{history.length} {t('hist_records') || ''}</span>} />
       {histOpen && (
       <section className="panel hist-panel">
-        <HistoryPanel items={histView} lang={lang} t={t} onApply={applyHistory} onRemove={removeHistory} onClear={clearHistory} onExport={exportHistory} onImport={importHistory} />
+        <HistoryPanel items={histView} lang={lang} t={t} onApply={applyHistory} onRemove={removeHistory} onClear={clearHistory} onToggleFav={toggleFavHistory} onExport={exportHistory} onImport={importHistory} />
       </section>
       )}
 

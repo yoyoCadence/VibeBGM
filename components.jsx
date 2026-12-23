@@ -458,15 +458,17 @@ function histTimeAgo(ts, lang) {
   if (s < 3600) return Math.floor(s / 60) + (lang === 'en' ? 'm' : (lang === 'ja' ? '分前' : '分前'));
   const d = new Date(ts); return d.toLocaleTimeString(lang === 'en' ? 'en-US' : lang === 'ja' ? 'ja-JP' : 'zh-TW', { hour: '2-digit', minute: '2-digit' });
 }
-function HistoryPanel({ items, lang, t, onApply, onRemove, onClear, onExport, onImport }) {
+function HistoryPanel({ items, lang, t, onApply, onRemove, onClear, onToggleFav, onExport, onImport }) {
   const [open, setOpen] = useState(null);
   const [fEngine, setFEngine] = useState('all');
   const [fStyle, setFStyle] = useState('all');
+  const [favOnly, setFavOnly] = useState(false);
   const fileRef = useRef(null);
   const styleOpts = [];
   const seen = {};
   items.forEach((it) => { if (!seen[it.styleKey]) { seen[it.styleKey] = 1; styleOpts.push({ k: it.styleKey, n: it.styleName }); } });
-  const filtered = items.filter((it) => (fEngine === 'all' || it.engine === fEngine) && (fStyle === 'all' || it.styleKey === fStyle));
+  const filtered = items.filter((it) => (fEngine === 'all' || it.engine === fEngine) && (fStyle === 'all' || it.styleKey === fStyle) && (!favOnly || it.fav));
+  const favCount = items.filter((it) => it.fav).length;
 
   // group by day (items already newest-first)
   const groups = []; let cur = null;
@@ -485,11 +487,12 @@ function HistoryPanel({ items, lang, t, onApply, onRemove, onClear, onExport, on
           <option value="all">{t('hist_all')} · {t('styles_h')}</option>
           {styleOpts.map((o) => <option key={o.k} value={o.k}>{o.n}</option>)}
         </select>
+        <button className={'mini-btn hist-favfilter' + (favOnly ? ' on' : '')} aria-pressed={favOnly} onClick={() => setFavOnly((v) => !v)} title={t('hist_fav_only')}>★ {favCount}</button>
         <span className="hist-bar-sp" />
         <button className="mini-btn" onClick={onExport} disabled={!items.length}>↥ {t('hist_export')}</button>
         <button className="mini-btn" onClick={() => fileRef.current.click()}>↧ {t('hist_import')}</button>
         <input ref={fileRef} type="file" hidden accept="application/json,.json" onChange={(e) => { if (e.target.files[0]) onImport(e.target.files[0]); e.target.value = ''; }} />
-        {items.length > 0 && <button className="mini-btn danger" onClick={onClear}>{t('hist_clear')}</button>}
+        {items.length > favCount && <button className="mini-btn danger" onClick={onClear} title={favCount ? t('hist_clear_keeps') : undefined}>{t('hist_clear')}</button>}
       </div>
       {!items.length && <div className="hist-empty">{t('hist_empty')}</div>}
       {items.length > 0 && !filtered.length && <div className="hist-empty">{t('hist_nofilter')}</div>}
@@ -500,6 +503,8 @@ function HistoryPanel({ items, lang, t, onApply, onRemove, onClear, onExport, on
             {g.rows.map((it) => (
               <div key={it.id} className={'hist-row' + (open === it.id ? ' open' : '')}>
                 <div className="hist-head" onClick={() => setOpen(open === it.id ? null : it.id)}>
+                  <button className={'hist-star' + (it.fav ? ' on' : '')} aria-pressed={!!it.fav} title={it.fav ? t('hist_unfav') : t('hist_fav')}
+                    onClick={(e) => { e.stopPropagation(); onToggleFav(it.id); }}>{it.fav ? '★' : '☆'}</button>
                   <span className="hist-seq">{it.seq != null ? '#' + String(it.seq).padStart(3, '0') : ''}</span>
                   <span className={'hist-eng ' + it.engine}>{it.engine === 'pro' ? 'Studio' : 'Live'}</span>
                   <span className="hist-name">{it.label}</span>
