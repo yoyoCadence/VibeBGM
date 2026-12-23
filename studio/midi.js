@@ -37,9 +37,16 @@
   // Absolute-time messages → delta-encoded track bytes, note-offs before note-ons at the same tick.
   function trackBytes(name, messages) {
     messages.sort((a, b) => a.tick - b.tick || a.order - b.order);
-    let out = [0x00].concat(textMeta(0x03, name)), last = 0;
-    for (const m of messages) { out = out.concat(varLen(m.tick - last), m.bytes); last = m.tick; }
-    return chunk('MTrk', out.concat([0x00, 0xff, 0x2f, 0x00]));
+    // Appended in place: copying the whole track per message made long songs freeze the page.
+    const out = [0x00, ...textMeta(0x03, name)];
+    let last = 0;
+    for (const m of messages) {
+      for (const byte of varLen(m.tick - last)) out.push(byte);
+      for (const byte of m.bytes) out.push(byte);
+      last = m.tick;
+    }
+    out.push(0x00, 0xff, 0x2f, 0x00);
+    return chunk('MTrk', out);
   }
 
   function encodeMidi(plan, perf) {
