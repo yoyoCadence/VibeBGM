@@ -202,6 +202,7 @@
       bpm: bpmV, beatsPerBar, key: { index: keyIndex, name: (window.BGM_KEYS || ['C'])[keyIndex] || 'C' },
       scaleName, rootMidi: 48 + keyIndex,
       bars, sections, loopSec, barSec, sampleRate: 44100,
+      ...(Array.isArray(settings.hitBeats) && settings.hitBeats.length ? { hitBeats: settings.hitBeats.filter((b) => Number.isInteger(b) && b >= 0).slice(0, 32) } : {}),
       prog,
       density: density,
       mood: moodV,

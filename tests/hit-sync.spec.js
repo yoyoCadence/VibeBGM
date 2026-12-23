@@ -130,3 +130,37 @@ test('the Live panel adds accents on the cues and clears them', async ({ page })
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bgm_settings')).hitBeats)).toEqual([]);
   expect(errors, errors.join('\n')).toHaveLength(0);
 });
+
+test('Studio accents add a kick and a crash on the chosen beats only', async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    localStorage.setItem('bgm_lang', 'zh');
+    localStorage.setItem('bgm_sync_open_studio', '1');
+    localStorage.setItem('bgm_sync_markers', '0');
+  });
+  await page.goto(BASE_URL + '/', { waitUntil: 'load' });
+  await page.waitForFunction(() => window.BGMStudio && window.BGMStudio.last, null, { timeout: 60000 });
+  const r = await page.evaluate(() => {
+    const S = window.BGMStudio, base = { preset: 'lofi_cozy', seed: 21, bpm: 80, loopSec: 20, mood: 0.5, density: 0.55, reverb: 0.3, keyIndex: 0, drums: true, moodSeeds: [], purpose: 'general', instSwap: {}, melodyRules: null };
+    const strip = (evs) => JSON.stringify(evs.filter((e) => !e.accent));
+    S.generate(base); const plain = S.last.perf.events.slice(); const planKeys = Object.keys(S.last.plan).join(',');
+    S.generate({ ...base, hitBeats: [] }); const emptyKeys = Object.keys(S.last.plan).join(',');
+    S.generate({ ...base, hitBeats: [4, 99999] });
+    const acc = S.last.perf.events.filter((e) => e.accent);
+    return { same: strip(S.last.perf.events) === strip(plain), types: acc.map((e) => e.drumType), t: acc.map((e) => Math.round(e.tSec * 1000)),
+      beatMs: Math.round(60 / S.last.plan.bpm * 1000), keysSame: planKeys === emptyKeys };
+  });
+  expect(r.same).toBe(true);                       // the rest of the performance is unchanged
+  expect(r.keysSame).toBe(true);                   // no hitBeats → the plan is exactly as before
+  expect(r.types).toEqual(['kick', 'cymbal']);     // the beat past the loop is ignored
+  expect(r.t).toEqual([4 * r.beatMs, 4 * r.beatMs]);
+
+  const studio = page.locator('.hitsync.studio');
+  await studio.locator('.hitsync-accent-add').click({ timeout: 60000 });
+  await expect(studio.locator('.hitsync-accent-on')).toContainText('已加 1 個重音');
+  await expect.poll(() => page.evaluate(() => window.BGMStudio.last.perf.events.filter((e) => e.accent).length)).toBe(2);
+  await expect(page.locator('.hitsync.live .hitsync-accent-on')).toHaveCount(0);   // live panel closed, but the accents are shared
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});

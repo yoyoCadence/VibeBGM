@@ -453,7 +453,7 @@ function App() {
     }
     return r;
   };
-  const hqSettings = () => ({ preset: hqPreset, seed: st.seed, bpm: st.bpm, loopSec: st.loopSec, mood: st.mood, density: st.density, reverb: st.reverb, keyIndex: st.keyIndex, drums: st.drums, moodSeeds: (st.moodSeeds || []).slice(), purpose: hqPurpose, instSwap: Object.assign({}, hqInstSwap), melodyRules: hqMelodyRules() });
+  const hqSettings = () => ({ preset: hqPreset, seed: st.seed, bpm: st.bpm, loopSec: st.loopSec, mood: st.mood, density: st.density, reverb: st.reverb, keyIndex: st.keyIndex, drums: st.drums, moodSeeds: (st.moodSeeds || []).slice(), purpose: hqPurpose, instSwap: Object.assign({}, hqInstSwap), melodyRules: hqMelodyRules(), hitBeats: (st.hitBeats || []).slice() });
   const hqBase = () => ({ preset: hqPreset, bpm: st.bpm, loopSec: st.loopSec, mood: st.mood, density: st.density, reverb: st.reverb, keyIndex: st.keyIndex, drums: st.drums, moodSeeds: (st.moodSeeds || []).slice(), purpose: hqPurpose, instSwap: Object.assign({}, hqInstSwap), melodyRules: hqMelodyRules() });
   uE(() => { window.BGMStudio.setMixTarget(mixTarget); localStorage.setItem('bgm_mixtarget', mixTarget); }, [mixTarget]);
   uE(() => { localStorage.setItem('bgm_hqpreset', hqPreset); }, [hqPreset]);
@@ -466,7 +466,7 @@ function App() {
       if (!applyingHistory.current) setHqSectionVars({});   // a fresh composition clears any section rerolls (but not during a history apply)
     } catch (e) {}
     /* eslint-disable-next-line */
-  }, [st.seed, st.bpm, st.loopSec, st.mood, st.density, st.reverb, st.keyIndex, st.drums, st.moodSeeds, hqPreset, hqPurpose, hqInstSwap, mixTarget, loudnessNorm, loudTarget, hqMelody, hqMelodyCustom, hqMelodyOn]);
+  }, [st.seed, st.bpm, st.loopSec, st.mood, st.density, st.reverb, st.keyIndex, st.drums, st.moodSeeds, st.hitBeats, hqPreset, hqPurpose, hqInstSwap, mixTarget, loudnessNorm, loudTarget, hqMelody, hqMelodyCustom, hqMelodyOn]);
   // auto-render (debounced) — ONLY keeps an already-playing Studio in sync.
   // Shared top controls also drive Live, so we must never let a Live-only edit
   // spontaneously start Studio playback; if Studio is stopped we just leave it
@@ -844,7 +844,7 @@ function App() {
     const chips = [`${sn.bpm} BPM`, `${sn.loopSec}s`, `mood ${Math.round(sn.mood * 100)}%`, `dens ${Math.round(sn.density * 100)}%`, `rev ${Math.round(sn.reverb * 100)}%`, keyName, `#${sn.seed}`, `drums ${sn.drums === false ? 'off' : 'on'}`];
     if (sn.moodSeeds && sn.moodSeeds.length) chips.push('seeds ' + sn.moodSeeds.length);
     if (!isPro && sn.progression) chips.push('♫ ' + sn.progression);
-    if (!isPro && sn.hitBeats && sn.hitBeats.length) chips.push('💥 ' + sn.hitBeats.length);
+    if (sn.hitBeats && sn.hitBeats.length) chips.push('💥 ' + sn.hitBeats.length);
     if (isPro) { chips.push((window.BGMMixTargets.PROFILES[e.snap.mixTarget] || {}).name || e.snap.mixTarget); if (e.quality) chips.push('★ ' + e.quality.commercial); }
     const ms = e.snap.mixState || {}; if (Object.keys(ms).some((b) => ms[b] && (ms[b].mute || ms[b].solo || (ms[b].gain != null && ms[b].gain !== 1)))) chips.push('🎚 ' + t('mixer_h'));
     const autoLabel = styleName + ' · ' + sn.bpm + ' BPM';
@@ -1099,7 +1099,8 @@ function App() {
           <SpeedRow rate={hqRate} onSpeed={hqSpeed} mode={hqSpMode} onMode={hqSpeedMode} t={t} label={<span>{t('speed_h')}<InfoDot id="speedStudio" lang={lang} howLabel={t('help_how')} /></span>} />
           {hq.plan && (
             <HitSync engine="studio" setting={st.bpm} played={hq.plan.bpm} beatsPerBar={hq.plan.beatsPerBar || 4} rate={hqRate} t={t}
-              onApply={(bpm) => { update({ bpm }, true); flash(t('sync_applied').replace('{bpm}', String(bpm))); }} />
+              onApply={(bpm) => { update({ bpm }, true); flash(t('sync_applied').replace('{bpm}', String(bpm))); }}
+              accents={st.hitBeats || []} onAccent={(beats) => update({ hitBeats: beats }, true)} />
           )}
         </div>
 
