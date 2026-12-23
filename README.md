@@ -91,6 +91,15 @@ BGM Studio 的工作流從一顆可重現的 seed 出發：先用 Live 快速找
 - **6 匯流排混音**:Drum / Bass / Music / Lead / FX / Master,各帶 EQ + 壓縮、reverb/delay sends、**kick→bass 側鏈閃避**、master glue + brickwall 限幅、M/S 立體聲寬度。
 - **匯出**:WAV(無損,內含 `smpl` 循環點)、**FLAC**(無損壓縮,純 JS 編碼)、MP3(Studio 可選 128–320 kbps,預設 192)、**分軌 stems**、**標準 MIDI 檔 .mid**(每個樂器一軌、鼓在第 10 軌、段落標記、作曲時的速度)、**MIDI 式 JSON 事件**(含 seed/preset/style/license/QA)。
 
+### 創作工作流程
+- **生成紀錄**:每次記錄只存參數(不存音檔),可加星號收藏、取名、加 `#標籤`、搜尋(名稱、種子、BPM、#標籤),匯出/匯入 JSON;「清空」保留收藏。
+- **分享連結**:任一筆紀錄可複製 `#bgm=` 連結,對方打開就套用同一組設定(引擎決定論,聽到同一首)。
+- **批次匯出**:把目前列出的 Live 紀錄(最多 12 筆)離線算成 WAV,打包成一個 ZIP。
+- **自訂和弦進行**:Live 參數區與 Studio 旋律規則都能寫 `I V vi IV`、`ii7 V7 I` 或 `1 5 6 4`,旋律與節奏仍是該種子的。
+- **命中點對齊**:輸入影片或遊戲事件的時間,顯示每個點落在第幾小節第幾拍與誤差,建議讓所有點都對上拍的 BPM,並可在那幾拍自動加打擊重音(Live 與 Studio 皆可)。
+- **循環點**:Live 與 Studio 的 WAV 都帶 `smpl` 循環點,遊戲引擎與取樣器可無縫循環。
+- **鍵盤快捷**:空白鍵播放/停止、R 記錄、D 換種子、? 開快捷鍵一覽。
+
 ### 品質管線(v3)
 - **AudioQAReport**(訊號層)+ **MusicQualityReport**(音樂層),雙報告分開呈現。
 - **MelodyCritic / GrooveCritic**:偵測弱點並自動修正(降大跳、補換氣、和弦音收束、補過門、側鏈鎖點…)。
