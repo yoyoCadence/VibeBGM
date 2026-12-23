@@ -164,3 +164,13 @@ test('Studio accents add a kick and a crash on the chosen beats only', async ({ 
   await expect(page.locator('.hitsync.live .hitsync-accent-on')).toHaveCount(0);   // live panel closed, but the accents are shared
   expect(errors, errors.join('\n')).toHaveLength(0);
 });
+
+test('the new controls have help in every language', async ({ page }) => {
+  await page.goto(BASE_URL + '/', { waitUntil: 'load' });
+  await page.waitForFunction(() => !!window.bgmField, null, { timeout: 60000 });
+  const missing = await page.evaluate(() => ['hitSync', 'progressionLive'].flatMap((id) => ['zh', 'en', 'ja']
+    .filter((lang) => { const f = window.bgmField(id, lang); return !(f && f.t && f.what && f.how); }).map((lang) => id + ':' + lang)));
+  expect(missing).toEqual([]);
+  await page.locator('.hitsync.live .hitsync-head .infodot').click({ timeout: 60000 });
+  await expect(page.locator('.infopop-title')).toBeVisible();
+});
