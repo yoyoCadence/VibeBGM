@@ -488,7 +488,7 @@ function histTimeAgo(ts, lang) {
   if (s < 3600) return Math.floor(s / 60) + (lang === 'en' ? 'm' : (lang === 'ja' ? '分前' : '分前'));
   const d = new Date(ts); return d.toLocaleTimeString(lang === 'en' ? 'en-US' : lang === 'ja' ? 'ja-JP' : 'zh-TW', { hour: '2-digit', minute: '2-digit' });
 }
-function HistoryPanel({ items, lang, t, onApply, onRemove, onClear, onToggleFav, onShare, onExport, onImport }) {
+function HistoryPanel({ items, lang, t, onApply, onRemove, onClear, onToggleFav, onShare, onRename, onExport, onImport }) {
   const [open, setOpen] = useState(null);
   const [fEngine, setFEngine] = useState('all');
   const [fStyle, setFStyle] = useState('all');
@@ -543,6 +543,13 @@ function HistoryPanel({ items, lang, t, onApply, onRemove, onClear, onToggleFav,
                 </div>
                 {open === it.id && (
                   <div className="hist-detail">
+                    <input className="hist-rename" type="text" maxLength={60} defaultValue={it.name || ''} placeholder={it.autoLabel}
+                      aria-label={t('hist_name_lbl')} title={t('hist_name_tip')}
+                      onBlur={(e) => onRename(it.id, e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') e.currentTarget.blur();
+                        else if (e.key === 'Escape') { e.currentTarget.value = it.name || ''; e.currentTarget.blur(); }
+                      }} />
                     <div className="hist-params">
                       {it.chips.map((c, k) => <span key={k} className="hist-chip">{c}</span>)}
                     </div>

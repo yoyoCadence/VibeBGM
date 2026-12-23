@@ -71,3 +71,49 @@ test('starred history entries can be filtered, survive Clear and survive a reloa
   await expect(page.locator('.hist-bar .mini-btn.danger')).toHaveCount(1);
   expect(errors, errors.join('\n')).toHaveLength(0);
 });
+
+test('a history entry can be named, the name is saved, and clearing it brings the automatic label back', async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript((items) => {
+    if (sessionStorage.getItem('name-seeded')) return;
+    sessionStorage.setItem('name-seeded', '1');
+    localStorage.setItem('bgm_lang', 'zh');
+    localStorage.setItem('bgm_hist_open', '1');
+    localStorage.setItem('bgm_history', JSON.stringify(items));
+  }, [entry(1, Date.now() - 1000)]);
+  await page.goto(BASE_URL + '/', { waitUntil: 'load' });
+
+  const row = page.locator('.hist-row').first();
+  await row.waitFor({ timeout: 60000 });
+  const auto = (await row.locator('.hist-name').textContent()).trim();
+  expect(auto).toContain('71 BPM');
+  await row.locator('.hist-head').click();
+  const box = row.locator('.hist-rename');
+  await expect(box).toHaveAttribute('placeholder', auto);
+
+  await box.fill('  夜雨咖啡廳  ');
+  await box.press('Enter');
+  await expect(row.locator('.hist-name')).toHaveText('夜雨咖啡廳');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('bgm_history'))[0].name);
+  expect(saved).toBe('夜雨咖啡廳');
+
+  // Esc throws away an edit
+  await box.fill('不要這個');
+  await box.press('Escape');
+  await expect(row.locator('.hist-name')).toHaveText('夜雨咖啡廳');
+
+  // survives a reload
+  await page.reload({ waitUntil: 'load' });
+  await expect(page.locator('.hist-row').first().locator('.hist-name')).toHaveText('夜雨咖啡廳', { timeout: 60000 });
+
+  // empty → automatic label again, and the field is removed from the saved entry
+  await page.locator('.hist-row').first().locator('.hist-head').click();
+  const box2 = page.locator('.hist-row').first().locator('.hist-rename');
+  await box2.fill('');
+  await box2.press('Enter');
+  await expect(page.locator('.hist-row').first().locator('.hist-name')).toHaveText(auto);
+  expect(await page.evaluate(() => 'name' in JSON.parse(localStorage.getItem('bgm_history'))[0])).toBe(false);
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});

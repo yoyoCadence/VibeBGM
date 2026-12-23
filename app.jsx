@@ -728,6 +728,16 @@ function App() {
     return () => clearTimeout(t0);
   }, []);
   const removeHistory = (id) => setHistory((prev) => prev.filter((e) => e.id !== id));
+  // a name the user gives an entry (empty clears it, back to the automatic "style · BPM" label)
+  const renameHistory = (id, name) => {
+    const clean = String(name || '').trim().slice(0, 60);
+    setHistory((prev) => prev.map((e) => {
+      if (e.id !== id || (e.name || '') === clean) return e;
+      const next = { ...e };
+      if (clean) next.name = clean; else delete next.name;
+      return next;
+    }));
+  };
   const toggleFavHistory = (id) => setHistory((prev) => prev.map((e) => (e.id === id ? { ...e, fav: !e.fav } : e)));
   // Clear keeps starred entries; only remove them one by one
   const clearHistory = () => setHistory((prev) => prev.filter((e) => e.fav));
@@ -760,7 +770,8 @@ function App() {
     if (sn.moodSeeds && sn.moodSeeds.length) chips.push('seeds ' + sn.moodSeeds.length);
     if (isPro) { chips.push((window.BGMMixTargets.PROFILES[e.snap.mixTarget] || {}).name || e.snap.mixTarget); if (e.quality) chips.push('★ ' + e.quality.commercial); }
     const ms = e.snap.mixState || {}; if (Object.keys(ms).some((b) => ms[b] && (ms[b].mute || ms[b].solo || (ms[b].gain != null && ms[b].gain !== 1)))) chips.push('🎚 ' + t('mixer_h'));
-    return { ...e, label: styleName + ' · ' + sn.bpm + ' BPM', chips, styleKey, styleName };
+    const autoLabel = styleName + ' · ' + sn.bpm + ' BPM';
+    return { ...e, label: e.name || autoLabel, autoLabel, chips, styleKey, styleName };
   });
 
   const doExport = async (fmt) => {
@@ -959,7 +970,7 @@ function App() {
       <EngineBanner kind="history" name={t('hist_h')} desc={t('studio_visual_sub')} open={histOpen} onToggle={() => setHistOpen((v) => !v)} status={<span className="eb-pill">{history.length} {t('hist_records') || ''}</span>} />
       {histOpen && (
       <section className="panel hist-panel">
-        <HistoryPanel items={histView} lang={lang} t={t} onApply={applyHistory} onRemove={removeHistory} onClear={clearHistory} onToggleFav={toggleFavHistory} onShare={shareHistory} onExport={exportHistory} onImport={importHistory} />
+        <HistoryPanel items={histView} lang={lang} t={t} onApply={applyHistory} onRemove={removeHistory} onClear={clearHistory} onToggleFav={toggleFavHistory} onShare={shareHistory} onRename={renameHistory} onExport={exportHistory} onImport={importHistory} />
       </section>
       )}
 
