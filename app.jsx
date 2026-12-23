@@ -593,13 +593,19 @@ function App() {
     },
     KeyD: () => dice()
   };
+  const [kbdOpen, setKbdOpen] = uS(false);
   uE(() => {
     const onKey = (e) => {
-      const act = keyActions.current[e.code];
-      if (!act || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       const el = e.target;
       const tag = (el && el.tagName) || '';
-      if (/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(tag) || (el && el.isContentEditable)) return;
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (el && el.isContentEditable);
+      // ? (Shift + / on most layouts) opens the shortcut sheet
+      if (e.key === '?' && !typing && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault(); setKbdOpen((v) => !v); return;
+      }
+      const act = keyActions.current[e.code];
+      if (!act || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if (typing || /^(BUTTON|A)$/.test(tag)) return;
       e.preventDefault(); // Space would scroll the page
       act();
     };
@@ -1413,6 +1419,7 @@ function App() {
           onClose={() => setSettingsOpen(false)}
         />
       )}
+      {kbdOpen && <ShortcutSheet t={t} onClose={() => setKbdOpen(false)} />}
       {helpTopic && <HelpModal topic={helpTopic} lang={lang} t={t} onClose={() => setHelpTopic(null)} />}
       {toast && <div className={'toast' + (toast.err ? ' err' : '')}>{toast.msg}</div>}
     </div>

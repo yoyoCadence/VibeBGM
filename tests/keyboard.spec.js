@@ -81,3 +81,28 @@ test('D rolls a new seed and R records the settings, but not while typing', asyn
   await expect(seedBox).toHaveValue(typed);
   expect(errors, errors.join('\n')).toHaveLength(0);
 });
+
+test('? opens the shortcut sheet and Esc closes it', async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => { localStorage.setItem('bgm_lang', 'zh'); });
+  await page.goto(BASE_URL + '/', { waitUntil: 'load' });
+  await page.locator('.seed-input').first().waitFor({ timeout: 60000 });
+  await page.locator('body').click({ position: { x: 2, y: 2 } });
+  await page.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
+
+  const sheet = page.getByRole('dialog', { name: '鍵盤快捷鍵' });
+  await page.keyboard.press('?');
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toContainText('記錄新曲到生成紀錄');
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+
+  // typing ? in a box does not open it
+  await page.locator('.seed-input').first().focus();
+  await page.keyboard.press('?');
+  await page.waitForTimeout(300);
+  await expect(sheet).toHaveCount(0);
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});
