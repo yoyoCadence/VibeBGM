@@ -89,7 +89,7 @@ BGM Studio 的工作流從一顆可重現的 seed 出發：先用 Live 快速找
 - **動機優先(motif-first)旋律**:1 小節動機 → 重複 / 移調 / 節奏變形 / 終止解決。
 - **取樣樂器系統**:sample zones、velocity layers、round-robin、ADSR、pitch randomization、license metadata。
 - **6 匯流排混音**:Drum / Bass / Music / Lead / FX / Master,各帶 EQ + 壓縮、reverb/delay sends、**kick→bass 側鏈閃避**、master glue + brickwall 限幅、M/S 立體聲寬度。
-- **匯出**:WAV(無損)、**FLAC**(無損壓縮,純 JS 編碼)、MP3(192k)、**分軌 stems**、**標準 MIDI 檔 .mid**(每個樂器一軌、鼓在第 10 軌、段落標記、作曲時的速度)、**MIDI 式 JSON 事件**(含 seed/preset/style/license/QA)。
+- **匯出**:WAV(無損,內含 `smpl` 循環點)、**FLAC**(無損壓縮,純 JS 編碼)、MP3(192k)、**分軌 stems**、**標準 MIDI 檔 .mid**(每個樂器一軌、鼓在第 10 軌、段落標記、作曲時的速度)、**MIDI 式 JSON 事件**(含 seed/preset/style/license/QA)。
 
 ### 品質管線(v3)
 - **AudioQAReport**(訊號層)+ **MusicQualityReport**(音樂層),雙報告分開呈現。

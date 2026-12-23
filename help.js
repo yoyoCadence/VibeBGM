@@ -177,9 +177,9 @@
       ja: { t: 'リファレンス比較', what: '参考曲を読み込み、テンポ/エネルギー/スペクトル/密度の類似度を比較。特徴のみ解析し旋律や和音は抽出しません。', how: '読み込んで一致度を確認。雰囲気を参考曲に寄せる用途に。' }
     },
     exportWav: {
-      zh: { t: '匯出 WAV', what: '無損音質的完整循環檔(44.1kHz 立體聲)。', how: '需要最高品質、後製或上架時用 WAV。' },
-      en: { t: 'Export WAV', what: 'Lossless full-loop file (44.1kHz stereo).', how: 'Use WAV for top quality, post-production or publishing.' },
-      ja: { t: 'WAV書き出し', what: 'ロスレスのループ全体(44.1kHzステレオ)。', how: '最高品質・後処理・配信にはWAV。' }
+      zh: { t: '匯出 WAV', what: '無損音質的完整循環檔(44.1kHz 立體聲)。Studio 匯出的 WAV 內含循環點(smpl):有設循環區就是那一段,否則整首。', how: '需要最高品質、後製或上架時用 WAV。Wwise、FMOD 與取樣器會直接讀到循環點,放進遊戲不用自己對齊。' },
+      en: { t: 'Export WAV', what: 'Lossless full-loop file (44.1kHz stereo). Studio WAVs carry loop points (smpl): your loop region if set, otherwise the whole file.', how: 'Use WAV for top quality, post-production or publishing. Wwise, FMOD and samplers read the loop points directly, so no manual alignment in-game.' },
+      ja: { t: 'WAV書き出し', what: 'ロスレスのループ全体(44.1kHzステレオ)。Studio の WAV にはループポイント(smpl)入り:ループ区間があればその区間、なければ全体。', how: '最高品質・後処理・配信にはWAV。Wwise・FMOD・サンプラーがループポイントをそのまま読みます。' }
     },
     exportMp3: {
       zh: { t: '匯出 MP3', what: '壓縮格式(192kbps),檔案小、相容性高。', how: '快速分享或網路使用時用 MP3。' },
