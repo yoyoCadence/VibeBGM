@@ -33,6 +33,11 @@ jobs:
           BASE_URL: http://localhost:8080
         run: npx playwright test tests/selftest.spec.js --reporter=junit > junit.xml || (cat junit.xml; exit 1)
 
+      - name: Run playback smoke test
+        env:
+          BASE_URL: http://localhost:8080
+        run: npx playwright test tests/play.spec.js --reporter=list
+
       - name: Upload report
         if: always()
         uses: actions/upload-artifact@v4

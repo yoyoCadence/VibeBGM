@@ -17,7 +17,10 @@
 
 ## Bugs / Immediate Fixes
 
-### B1. 播放時 React「Maximum update depth exceeded」警告 — READY
+### B1. 播放時 React「Maximum update depth exceeded」警告 — DONE(未重現,2026-12-23)
+- **Result:** 在 CI 的 headless Chromium 用 Live 引擎播放 8 秒再停止,三種情境(預設、開啟桌寵+視覺檢視器+全域監看、手機寬 390px)console 都是零 error,警告已不再出現(推測被 8 月之後的改動消掉)。沒有改 `app.jsx`。
+- **Guard:** `tests/play.spec.js` 留在 CI(selftest workflow 的 "Run playback smoke test"),之後任何播放時的 console error 都會讓 CI 失敗。若在真機上仍看到警告,記下瀏覽器與操作步驟,加進這支測試再修。
+
 - **Why:** development build 下每次播放觸發 2 則 console error 警告;換 production React 前這會被 CI 的「console 零錯誤」檢查抓到(目前 selftest 模式下不觸發播放所以 CI 過)。潛在效能損耗(某 useEffect 高頻 setState)。
 - **Current state:** 載入時無警告;點「▶ 播放」(Live)後出現 2 則。功能不受影響(播放正常)。
 - **Scope:** 找出高頻 setState 的 useEffect(可疑處:播放進度/視覺化狀態同步,`app.jsx`),修依賴陣列或改 ref/rAF。
