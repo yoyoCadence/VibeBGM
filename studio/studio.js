@@ -567,7 +567,8 @@ window.BGM_PRESETS = {
       const r0 = !this._mixIsNeutral() ? await this._renderWithMix() : (tempo ? await this.render() : (this.lastRender || await this.render()));
       const rTone = await this._applyToneOffline(r0);
       const r = tape ? { sr: rTone.sr, channels: this._resample(rTone.channels, rate) } : rTone;
-      const enc = new window.lamejs.Mp3Encoder(r.channels.length, r.sr, 192);
+      const kbps = [128, 192, 256, 320].includes(this.mp3Kbps) ? this.mp3Kbps : 192;
+      const enc = new window.lamejs.Mp3Encoder(r.channels.length, r.sr, kbps);
       const toInt = (f) => { const o = new Int16Array(f.length); for (let i = 0; i < f.length; i++) { const s = Math.max(-1, Math.min(1, f[i])); o[i] = s < 0 ? s * 0x8000 : s * 0x7FFF; } return o; };
       const L = toInt(r.channels[0]), R = toInt(r.channels[1] || r.channels[0]);
       const block = 1152, data = [];
