@@ -412,8 +412,10 @@ function MelodyPanel({ preset, custom, on, onPreset, onCustom, onToggle, t, lang
     { v: '__style', l: t('mel_prog_style') }, { v: 'axis', l: '★ Axis I–V–vi–IV' },
     { v: 'fifties', l: '50s I–vi–IV–V' }, { v: 'pachelbel', l: t('mel_prog_pachelbel') },
     { v: 'royalRoad', l: t('mel_prog_royal') }, { v: 'andalusian', l: t('mel_prog_anda') },
-    { v: 'minorLoop', l: t('mel_prog_minor') }
+    { v: 'minorLoop', l: t('mel_prog_minor') }, { v: '__custom', l: '✎ ' + t('mel_prog_custom') }
   ];
+  const progText = c.progressionText || '';
+  const progParsed = window.BGMProgression.parse(progText);
   const progInfo = (window.BGM_PROG_INFO || {})[prog];
   const progIL = progInfo ? (progInfo[lang] || progInfo.zh) : null;
   const onOff = [{ v: 'on', l: t('mel_on') }, { v: 'off', l: t('mel_off') }];
@@ -444,6 +446,16 @@ function MelodyPanel({ preset, custom, on, onPreset, onCustom, onToggle, t, lang
                     {PROG_OPTS.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
                   </select>
                 </div>
+                {prog === '__custom' && (
+                  <div className="mel-prog-custom">
+                    <input className="prog-input mel-prog-text" type="text" maxLength={64} defaultValue={progText}
+                      placeholder={t('prog_ph')} aria-label={t('mel_prog_custom')} title={t('mel_prog_custom_tip')}
+                      onBlur={(e) => { if (e.target.value !== progText) setC({ progressionText: e.target.value.trim().replace(/\s+/g, ' ') }); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+                    {progParsed.bad.length > 0 && <div className="prog-bad">{t('prog_bad')} {progParsed.bad.join(' ')}</div>}
+                    {!progText && <div className="mel-off-hint">{t('mel_prog_custom_empty')}</div>}
+                  </div>
+                )}
                 {progIL && (
                   <div className="mel-prog-info">
                     {progInfo.degrees && <span className="mpi-deg">{progInfo.degrees}</span>}

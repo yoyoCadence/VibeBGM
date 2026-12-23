@@ -76,3 +76,34 @@ test('the Live field saves a progression, reports bad tokens and is kept in hist
   await expect(page.locator('.prog-ctl .ctl-val')).toHaveText('風格預設');
   expect(errors, errors.join('\n')).toHaveLength(0);
 });
+
+test('Studio takes a custom progression from the melody panel', async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    localStorage.setItem('bgm_lang', 'zh');
+    localStorage.setItem('bgm_hqmelodyon', '1');
+    localStorage.setItem('bgm_hqmelody', 'pleasant');
+    localStorage.setItem('bgm_hqmelodyc', JSON.stringify({ progressionPreset: '__custom', progressionText: 'IV I' }));
+  });
+  await page.goto(BASE_URL + '/', { waitUntil: 'load' });
+  const degs = () => page.evaluate(() => window.BGMStudio.last && window.BGMStudio.last.plan.prog.map((c) => c.d));
+  await expect.poll(degs, { timeout: 60000 }).toEqual([3, 0]);       // saved custom text is used on load
+
+  await page.locator('.melody-adv-toggle').click();
+  await expect(page.locator('.mel-sel')).toHaveValue('__custom');
+  const box = page.locator('.mel-prog-text');
+  await box.fill('vi IV I V');
+  await box.press('Enter');
+  await expect.poll(degs).toEqual([5, 3, 0, 4]);
+  // a bad token is shown and nothing custom is applied (the style's progression is used)
+  await box.fill('vi nope');
+  await box.press('Enter');
+  await expect(page.locator('.mel-prog-custom .prog-bad')).toContainText('nope');
+  await expect.poll(degs).not.toEqual([5, 3]);
+  // back to a named preset
+  await page.locator('.mel-sel').selectOption('axis');
+  await expect.poll(degs).toEqual([0, 4, 5, 3]);
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});
