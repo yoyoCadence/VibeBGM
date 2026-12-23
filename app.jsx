@@ -523,6 +523,7 @@ function App() {
       if (!window.BGMStudio.last) window.BGMStudio.generate(hqSettings());
       const tag = `HQ_${hqPreset}_${st.seed}_${mixTarget}`;
       if (kind === 'wav') download(await window.BGMStudio.exportWav(), `BGM_${tag}.wav`);
+      else if (kind === 'flac') download(await window.BGMStudio.exportFlac(), `BGM_${tag}.flac`);
       else if (kind === 'mp3') download(await window.BGMStudio.exportMp3(), `BGM_${tag}.mp3`);
       else if (kind === 'json') download(await window.BGMStudio.exportJSON(), `BGM_${tag}.json`);
       else if (kind === 'midi') download(await window.BGMStudio.exportMidi(), `BGM_${tag}.mid`);
@@ -719,7 +720,7 @@ function App() {
   );
   const studioBusyText = hq.busy === 'render' ? t('hq_render') : hq.busy === 'tests' ? t('st_testing')
     : hq.busy === 'cand' ? t('st_cand') : hq.busy === 'golden' ? t('st_golden') : hq.busy === 'ref' ? t('st_ref')
-    : (hq.busy === 'wav' || hq.busy === 'mp3' || hq.busy === 'json' || hq.busy === 'stems') ? t('st_export') : null;
+    : (hq.busy === 'wav' || hq.busy === 'flac' || hq.busy === 'midi' || hq.busy === 'mp3' || hq.busy === 'json' || hq.busy === 'stems') ? t('st_export') : null;
   const studioPresetName = (window.BGM_PRESETS[hqPreset] || {}).name || hqPreset;
   const hqSectionNames = (window.BGMStudio.last && hq.plan) ? window.BGMStudio.sectionNames() : [];
   const studioMix = (window.BGMMixTargets.PROFILES[mixTarget] || {}).name || mixTarget;
@@ -920,6 +921,8 @@ function App() {
             <InfoDot id="hqRender" lang={lang} howLabel={t('help_how')} />
             <button className="btn-loop" onClick={recordPro} disabled={!!hq.busy}>● {t('record_btn')}</button>
             <button className="btn-export" onClick={() => hqExport('wav')} disabled={!!hq.busy}>{hq.busy === 'wav' ? <span className="spinner sm" /> : '⤓'} WAV</button>
+            <button className="btn-export" onClick={() => hqExport('flac')} disabled={!!hq.busy}>{hq.busy === 'flac' ? <span className="spinner sm" /> : '⤓'} FLAC</button>
+            <InfoDot id="exportFlac" lang={lang} howLabel={t('help_how')} /><span className="tone-render-tag">↻ {t('tone_needs_regen')}</span>
             <button className="btn-export" onClick={() => hqExport('stems')} disabled={!!hq.busy}>{hq.busy === 'stems' ? <span className="spinner sm" /> : '⤓'} {t('hq_stems')}</button>
             <button className="btn-export" onClick={() => hqExport('json')} disabled={!!hq.busy}>{hq.busy === 'json' ? <span className="spinner sm" /> : '⤓'} JSON</button>
             <button className="btn-export" onClick={() => hqExport('midi')} disabled={!!hq.busy} title={t('hq_midi_tip')}>{hq.busy === 'midi' ? <span className="spinner sm" /> : '⤓'} MIDI</button>
