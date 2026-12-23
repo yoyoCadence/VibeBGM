@@ -117,3 +117,35 @@ test('a history entry can be named, the name is saved, and clearing it brings th
   expect(await page.evaluate(() => 'name' in JSON.parse(localStorage.getItem('bgm_history'))[0])).toBe(false);
   expect(errors, errors.join('\n')).toHaveLength(0);
 });
+
+test('the history search matches names, seeds and BPM', async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const named = { ...entry(3, Date.now() - 1000), name: '夜雨咖啡廳' };
+  await page.addInitScript((items) => {
+    localStorage.setItem('bgm_lang', 'zh');
+    localStorage.setItem('bgm_hist_open', '1');
+    localStorage.setItem('bgm_history', JSON.stringify(items));
+  }, [named, entry(2, Date.now() - 2000), entry(1, Date.now() - 3000)]);
+  await page.goto(BASE_URL + '/', { waitUntil: 'load' });
+  const rows = page.locator('.hist-row');
+  await expect(rows).toHaveCount(3, { timeout: 60000 });
+  const search = page.locator('.hist-search');
+
+  await search.fill('1002');                   // seed #1002
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first().locator('.hist-seq')).toHaveText('#002');
+  await search.fill('71 bpm');                 // every word, any case
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first().locator('.hist-seq')).toHaveText('#001');
+  await search.fill('咖啡');                    // the name
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first().locator('.hist-name')).toHaveText('夜雨咖啡廳');
+  await search.fill('nothing like this');
+  await expect(rows).toHaveCount(0);
+  await expect(page.locator('.hist-empty')).toHaveText('沒有符合篩選的紀錄');
+  await search.fill('');
+  await expect(rows).toHaveCount(3);
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});
