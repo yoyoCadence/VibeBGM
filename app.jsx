@@ -446,7 +446,11 @@ function App() {
     if (c.sequenceOn != null) r.sequence = Object.assign({}, r.sequence, { on: c.sequenceOn });
     if (c.periodOn != null) r.period = Object.assign({}, r.period, { on: c.periodOn });
     if (c.canonOn != null) r.canon = Object.assign({}, r.canon, { on: c.canonOn });
-    if (c.progressionPreset !== undefined) r.progressionPreset = (c.progressionPreset === '__style') ? null : c.progressionPreset;
+    if (c.progressionPreset !== undefined) r.progressionPreset = (c.progressionPreset === '__style' || c.progressionPreset === '__custom') ? null : c.progressionPreset;
+    if (c.progressionPreset === '__custom') {
+      const parsed = window.BGMProgression.parse(c.progressionText || '');
+      if (parsed.chords.length && !parsed.bad.length) r.progressionCustom = parsed.chords.map((x) => x.d);
+    }
     return r;
   };
   const hqSettings = () => ({ preset: hqPreset, seed: st.seed, bpm: st.bpm, loopSec: st.loopSec, mood: st.mood, density: st.density, reverb: st.reverb, keyIndex: st.keyIndex, drums: st.drums, moodSeeds: (st.moodSeeds || []).slice(), purpose: hqPurpose, instSwap: Object.assign({}, hqInstSwap), melodyRules: hqMelodyRules() });

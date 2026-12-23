@@ -169,6 +169,12 @@
       const degs = window.BGMMelodyRules.resolveProgression(melodyRules.progressionPreset);
       if (degs && degs.length) { prog = degs.map((d) => ({ d, s: true })); progFromPreset = true; }
     }
+    // a progression typed in the melody panel (degrees, 0-based) wins over a named preset; like a preset
+    // it skips the seeded variant, so it stays deterministic and is absent from the golden paths
+    if (melodyRules && Array.isArray(melodyRules.progressionCustom) && melodyRules.progressionCustom.length) {
+      const degs = melodyRules.progressionCustom.filter((d) => Number.isInteger(d) && d >= 0 && d < 7).slice(0, 16);
+      if (degs.length) { prog = degs.map((d) => ({ d, s: true })); progFromPreset = true; }
+    }
     const arrange = settings.arrange === 'legacy' ? 'legacy' : 'v2';
     if (!progFromPreset) {
       if (arrange === 'v2') {
