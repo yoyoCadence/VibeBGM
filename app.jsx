@@ -58,7 +58,7 @@ function ParamControls({ st, update, dice, t, lang, loopLabel }) {
         <div className="ctl-top"><span className="ctl-label">{t('p_seed')}<InfoDot id="seed" lang={lang} howLabel={t('help_how')} /></span><span className="ctl-val">#{st.seed}</span></div>
         <div className="seed-row">
           <input className="seed-input" type="number" value={st.seed} onChange={(e) => update({ seed: parseInt(e.target.value) || 0 }, true)} />
-          <button className="seed-dice" onClick={dice}>⚄</button>
+          <button className="seed-dice" onClick={dice} title={t('kbd_dice')}>⚄</button>
         </div>
       </div>
       <div className="ctl drum-ctl">
@@ -577,22 +577,31 @@ function App() {
   };
   const stop = () => { window.BGMEngine.stop(); setPlaying(false); };
   const toggleLoop = () => { const v = !looping; setLooping(v); window.BGMEngine.loop = v; };
-  // Space = play/stop whichever engine was used last (Live or Studio). Skipped while typing, on a focused
-  // button (Space already presses it) and with modifier keys, so it never fights another control.
-  const spaceToggle = uR(null);
-  spaceToggle.current = () => {
-    if (lastEngine === 'studio') hqPlayToggle();
-    else if (playing) stop();
-    else play();
+  // Single-key shortcuts. Space = play/stop whichever engine was used last (Live or Studio),
+  // R = record that engine's settings to the history, D = roll a new seed. Skipped while typing, on a
+  // focused button (Space already presses it) and with modifier keys, so they never fight another control.
+  const keyActions = uR({});
+  keyActions.current = {
+    Space: () => {
+      if (lastEngine === 'studio') hqPlayToggle();
+      else if (playing) stop();
+      else play();
+    },
+    KeyR: () => {
+      if (lastEngine === 'studio') { if (!hq.busy) recordHistory('pro'); }
+      else recordHistory('v1');
+    },
+    KeyD: () => dice()
   };
   uE(() => {
     const onKey = (e) => {
-      if (e.code !== 'Space' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      const act = keyActions.current[e.code];
+      if (!act || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       const el = e.target;
       const tag = (el && el.tagName) || '';
       if (/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(tag) || (el && el.isContentEditable)) return;
-      e.preventDefault(); // don't scroll the page
-      spaceToggle.current();
+      e.preventDefault(); // Space would scroll the page
+      act();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -838,7 +847,7 @@ function App() {
             </div>
             <SeekBar pos={pos} durationSec={(window.BGMEngine.comp ? window.BGMEngine.comp.loopSec : (st.loopSec || 30)) / liveRate} onSeek={liveSeek} disabled={!window.BGMEngine.comp} />
             <div className="transport">
-              <button className="btn-primary big" onClick={recordV1}>
+              <button className="btn-primary big" onClick={recordV1} title={t('kbd_record')}>
                 <span className="dice">●</span> {t('record_btn')}
               </button>
               <button className={'btn-play' + (playing ? ' on' : '')} onClick={playing ? stop : play} title={t('kbd_space')}>
@@ -951,7 +960,7 @@ function App() {
               <button className="btn-play" onClick={() => { window.BGMStudio.stop(); setHq((h) => ({ ...h, playing: false })); setPreviewOn(false); }} title={t('stop')}>◼ {t('stop')}</button>
             )}
             <InfoDot id="hqRender" lang={lang} howLabel={t('help_how')} />
-            <button className="btn-loop" onClick={recordPro} disabled={!!hq.busy}>● {t('record_btn')}</button>
+            <button className="btn-loop" onClick={recordPro} disabled={!!hq.busy} title={t('kbd_record')}>● {t('record_btn')}</button>
             <button className="btn-export" onClick={() => hqExport('wav')} disabled={!!hq.busy}>{hq.busy === 'wav' ? <span className="spinner sm" /> : '⤓'} WAV</button>
             <button className="btn-export" onClick={() => hqExport('flac')} disabled={!!hq.busy}>{hq.busy === 'flac' ? <span className="spinner sm" /> : '⤓'} FLAC</button>
             <InfoDot id="exportFlac" lang={lang} howLabel={t('help_how')} /><span className="tone-live-tag">⚡ {t('tone_live')}</span>
