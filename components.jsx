@@ -488,24 +488,34 @@ function histTimeAgo(ts, lang) {
   if (s < 3600) return Math.floor(s / 60) + (lang === 'en' ? 'm' : (lang === 'ja' ? '分前' : '分前'));
   const d = new Date(ts); return d.toLocaleTimeString(lang === 'en' ? 'en-US' : lang === 'ja' ? 'ja-JP' : 'zh-TW', { hour: '2-digit', minute: '2-digit' });
 }
-function HistoryPanel({ items, lang, t, onApply, onRemove, onClear, onToggleFav, onShare, onRename, onExport, onImport }) {
+function HistoryPanel({ items, lang, t, onApply, onRemove, onClear, onToggleFav, onShare, onRename, onTag, onExport, onImport }) {
   const [open, setOpen] = useState(null);
   const [fEngine, setFEngine] = useState('all');
   const [fStyle, setFStyle] = useState('all');
   const [favOnly, setFavOnly] = useState(false);
+  const [fTag, setFTag] = useState('all');
   const [query, setQuery] = useState('');
-  // every word must appear in the name, the automatic label or a chip (seed, key, BPM…), any case
+  // every word must appear in the name, the automatic label, a chip (seed, key, BPM…) or a tag (as #tag), any case
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const matches = (it) => {
     if (!words.length) return true;
-    const hay = [it.label, it.autoLabel, ...(it.chips || [])].join(' ').toLowerCase();
+    const hay = [it.label, it.autoLabel, ...(it.chips || []), ...(it.tags || []).map((g) => '#' + g)].join(' ').toLowerCase();
     return words.every((w) => hay.includes(w));
   };
   const fileRef = useRef(null);
   const styleOpts = [];
   const seen = {};
   items.forEach((it) => { if (!seen[it.styleKey]) { seen[it.styleKey] = 1; styleOpts.push({ k: it.styleKey, n: it.styleName }); } });
-  const filtered = items.filter((it) => (fEngine === 'all' || it.engine === fEngine) && (fStyle === 'all' || it.styleKey === fStyle) && (!favOnly || it.fav) && matches(it));
+  // every tag in use, with how many entries carry it (case-insensitive; the first spelling seen is shown)
+  const tagOpts = [];
+  items.forEach((it) => (it.tags || []).forEach((g) => {
+    const k = g.toLowerCase(); const o = tagOpts.find((x) => x.k === k);
+    if (o) o.n++; else tagOpts.push({ k, label: g, n: 1 });
+  }));
+  tagOpts.sort((a, b) => b.n - a.n || a.k.localeCompare(b.k));
+  const tagSel = fTag !== 'all' && tagOpts.some((o) => o.k === fTag) ? fTag : 'all';   // a tag that is gone resets the filter
+  const hasTag = (it) => tagSel === 'all' || (it.tags || []).some((g) => g.toLowerCase() === tagSel);
+  const filtered = items.filter((it) => (fEngine === 'all' || it.engine === fEngine) && (fStyle === 'all' || it.styleKey === fStyle) && (!favOnly || it.fav) && hasTag(it) && matches(it));
   const favCount = items.filter((it) => it.fav).length;
 
   // group by day (items already newest-first)
@@ -525,6 +535,12 @@ function HistoryPanel({ items, lang, t, onApply, onRemove, onClear, onToggleFav,
           <option value="all">{t('hist_all')} · {t('styles_h')}</option>
           {styleOpts.map((o) => <option key={o.k} value={o.k}>{o.n}</option>)}
         </select>
+        {tagOpts.length > 0 && (
+          <select className="hist-filter hist-tagfilter" value={tagSel} onChange={(e) => setFTag(e.target.value)} aria-label={t('hist_tags_lbl')}>
+            <option value="all">{t('hist_all')} · {t('hist_tags_lbl')}</option>
+            {tagOpts.map((o) => <option key={o.k} value={o.k}>#{o.label} ({o.n})</option>)}
+          </select>
+        )}
         <button className={'mini-btn hist-favfilter' + (favOnly ? ' on' : '')} aria-pressed={favOnly} onClick={() => setFavOnly((v) => !v)} title={t('hist_fav_only')}>★ {favCount}</button>
         <input className="hist-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
           placeholder={t('hist_search_ph')} aria-label={t('hist_search_ph')} />
@@ -548,6 +564,10 @@ function HistoryPanel({ items, lang, t, onApply, onRemove, onClear, onToggleFav,
                   <span className="hist-seq">{it.seq != null ? '#' + String(it.seq).padStart(3, '0') : ''}</span>
                   <span className={'hist-eng ' + it.engine}>{it.engine === 'pro' ? 'Studio' : 'Live'}</span>
                   <span className="hist-name">{it.label}</span>
+                  {(it.tags || []).map((g) => (
+                    <button key={g} className="hist-tag" title={t('hist_tag_filter')}
+                      onClick={(e) => { e.stopPropagation(); setFTag(g.toLowerCase()); }}>#{g}</button>
+                  ))}
                   <span className="hist-time">{histTimeAgo(it.ts, lang)}</span>
                   <span className="hist-caret">{open === it.id ? '▴' : '▾'}</span>
                 </div>
@@ -559,6 +579,13 @@ function HistoryPanel({ items, lang, t, onApply, onRemove, onClear, onToggleFav,
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') e.currentTarget.blur();
                         else if (e.key === 'Escape') { e.currentTarget.value = it.name || ''; e.currentTarget.blur(); }
+                      }} />
+                    <input className="hist-tags" type="text" maxLength={200} defaultValue={(it.tags || []).map((g) => '#' + g).join(' ')}
+                      placeholder={t('hist_tags_ph')} aria-label={t('hist_tags_lbl')} title={t('hist_tags_tip')}
+                      onBlur={(e) => onTag(it.id, e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') e.currentTarget.blur();
+                        else if (e.key === 'Escape') { e.currentTarget.value = (it.tags || []).map((g) => '#' + g).join(' '); e.currentTarget.blur(); }
                       }} />
                     <div className="hist-params">
                       {it.chips.map((c, k) => <span key={k} className="hist-chip">{c}</span>)}
