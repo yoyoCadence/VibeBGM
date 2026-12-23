@@ -418,7 +418,7 @@ function StudioGroup({ icon, title, sub, tip, open, onToggle, children }) {
   );
 }
 
-Object.assign(window, { Knob, InfoDot, Segmented, Toggle, StyleGrid, PurposePicker, Visualizer, Waveform, Dropzone, HelpModal, HistoryPanel, SeekBar, SpeedRow, InstSwap, MelodyPanel, StudioGroup });
+Object.assign(window, { Knob, InfoDot, Segmented, Toggle, StyleGrid, PurposePicker, Visualizer, Waveform, Dropzone, HelpModal, HistoryPanel, ShortcutSheet, SeekBar, SpeedRow, InstSwap, MelodyPanel, StudioGroup });
 
 /* ---- help modal (beginner / pro tabs) ---- */
 function HelpModal({ topic, lang, t, onClose }) {
@@ -438,6 +438,36 @@ function HelpModal({ topic, lang, t, onClose }) {
             <div key={i} className="help-sec"><div className="help-h">{s.h}</div><div className="help-p">{s.p}</div></div>
           ))}
         </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---- keyboard shortcut sheet (opened with ?) ---- */
+function ShortcutSheet({ t, onClose }) {
+  const mod = /Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘' : 'Ctrl';
+  const rows = [
+    ['Space', t('kbd_row_play')],
+    ['R', t('kbd_row_record')],
+    ['D', t('kbd_row_dice')],
+    [mod + ' + Z', t('undo')],
+    [mod + ' + Shift + Z', t('redo')],
+    ['?', t('kbd_row_sheet')],
+    ['Esc', t('kbd_row_close')]
+  ];
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); onClose(); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="settings kbd-sheet" role="dialog" aria-label={t('kbd_sheet_h')} onClick={(e) => e.stopPropagation()}>
+        <div className="set-head"><h2>{t('kbd_sheet_h')}</h2><button className="icon-btn" onClick={onClose} aria-label="✕">✕</button></div>
+        <table className="kbd-table"><tbody>
+          {rows.map(([k, v]) => <tr key={k}><td><kbd>{k}</kbd></td><td>{v}</td></tr>)}
+        </tbody></table>
+        <p className="kbd-note">{t('kbd_sheet_note')}</p>
       </div>
     </div>
   );
