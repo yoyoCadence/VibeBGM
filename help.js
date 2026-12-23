@@ -196,6 +196,11 @@
       en: { t: 'Export JSON', what: 'MIDI-like event data (seed, settings, QA report, license).', how: 'Export JSON for programmatic use, archiving, or developer handoff.' },
       ja: { t: 'JSON書き出し', what: 'MIDI風のイベントデータ(シード・設定・QA・ライセンス)。', how: 'プログラム処理・保存・開発者連携にJSON。' }
     },
+    exportMidi: {
+      zh: { t: '匯出 MIDI', what: '標準 MIDI 檔(.mid):每個樂器一軌、鼓在第 10 軌,保留段落標記與作曲時的速度。只有音符,沒有音色、混音或效果。', how: '要在 DAW 換音色或改編時匯出。播放速度、混音器和即時音色不會寫進 MIDI;改了作曲設定要先重新生成。' },
+      en: { t: 'Export MIDI', what: 'Standard MIDI file (.mid): one track per instrument, drums on channel 10, section markers and the composed tempo. Notes only — no sounds, mix or effects.', how: 'Export it to change sounds or rearrange in a DAW. Playback speed, the mixer and live tone are not written to the MIDI; after changing composition settings, regenerate first.' },
+      ja: { t: 'MIDI書き出し', what: '標準MIDIファイル(.mid):楽器ごとに1トラック、ドラムは10ch、セクションマーカーと作曲時のテンポ付き。音符のみで、音色・ミックス・エフェクトは含みません。', how: 'DAWで音色を替えたり編曲する時に。再生速度・ミキサー・ライブ音色はMIDIに入りません。作曲設定を変えたら先に再生成を。' }
+    },
     q_motif: {
       zh: { t: '動機 Motif', what: '旋律是否有一段「可記憶、會回來」的主題。越高代表記憶點越明確。', how: '提高:讓主旋律重複出現(別每小節都換),降低密度與大跳。門檻 ≥0.70。' },
       en: { t: 'Motif', what: 'Whether the melody has a memorable, recurring theme. Higher = clearer hook.', how: 'Raise: repeat the main phrase, lower density & big leaps. Threshold ≥0.70.' },

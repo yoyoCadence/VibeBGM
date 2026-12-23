@@ -535,6 +535,10 @@ window.BGM_PRESETS = {
       for (const k in stems) out[k] = window.BGMRender.encodeWav(stems[k].channels, stems[k].sr);
       return out;
     },
+    // Standard MIDI file of the current song (notes only, at the composed tempo)
+    async exportMidi() {
+      return new Blob([window.BGMMidi.encodeMidi(this.last.plan, this.last.perf)], { type: 'audio/midi' });
+    },
     async exportJSON() {
       const r = this.lastRender;
       return window.BGMRender.exportJSON(this.last.plan, this.last.perf, r ? r.qa : null);
@@ -596,6 +600,18 @@ window.BGM_PRESETS = {
       add('export metadata has seed/preset/style/license',
         meta.meta.seed === base.seed && !!meta.meta.preset && !!meta.meta.style && !!meta.license,
         `seed=${meta.meta.seed}, preset=${meta.meta.preset}`);
+
+      // 6b. MIDI export reads back: type 1, one note per playable event, every note released, tempo kept
+      {
+        const midi = window.BGMMidi.parseMidi(window.BGMMidi.encodeMidi(mo.plan, mo.perf));
+        const playable = mo.perf.events.filter((e) => e.drumType ? window.BGMMidi.GM_DRUMS[e.drumType] != null : Number.isInteger(e.midi)).length;
+        const notes = midi.tracks.reduce((n, tr) => n + tr.notes.length, 0);
+        const open = midi.tracks.reduce((n, tr) => n + tr.unclosed + (tr.ended ? 0 : 1), 0);
+        const tempoOk = midi.tracks[0].tempo === Math.round(60000000 / mo.plan.bpm);
+        add('MIDI export round-trips notes, tempo and track ends',
+          midi.format === 1 && notes > 0 && notes <= playable && playable - notes <= playable * 0.05 && open === 0 && tempoOk,
+          `${notes}/${playable} notes, ${midi.tracks.length} tracks, open=${open}`);
+      }
 
       // ---- v3 quality-control tests ----
       const a = this.buildOne({ preset: 'lofi_cozy', seed: 123, loopSec: 32 });

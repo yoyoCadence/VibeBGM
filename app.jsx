@@ -525,6 +525,7 @@ function App() {
       if (kind === 'wav') download(await window.BGMStudio.exportWav(), `BGM_${tag}.wav`);
       else if (kind === 'mp3') download(await window.BGMStudio.exportMp3(), `BGM_${tag}.mp3`);
       else if (kind === 'json') download(await window.BGMStudio.exportJSON(), `BGM_${tag}.json`);
+      else if (kind === 'midi') download(await window.BGMStudio.exportMidi(), `BGM_${tag}.mid`);
       else if (kind === 'stems') { const s = await window.BGMStudio.exportStems(); Object.keys(s).forEach((k, i) => setTimeout(() => download(s[k], `BGM_${tag}_${k}.wav`), i * 500)); }
       else if (kind === 'regions') { const s = await window.BGMStudio.exportRegions(); ['intro', 'loop', 'outro'].filter((k) => s[k]).forEach((k, i) => setTimeout(() => download(s[k], `BGM_${tag}_${k}.wav`), i * 500)); }
       flash(`${t('toast_exported')} ${kind.toUpperCase()}`);
@@ -921,6 +922,8 @@ function App() {
             <button className="btn-export" onClick={() => hqExport('wav')} disabled={!!hq.busy}>{hq.busy === 'wav' ? <span className="spinner sm" /> : '⤓'} WAV</button>
             <button className="btn-export" onClick={() => hqExport('stems')} disabled={!!hq.busy}>{hq.busy === 'stems' ? <span className="spinner sm" /> : '⤓'} {t('hq_stems')}</button>
             <button className="btn-export" onClick={() => hqExport('json')} disabled={!!hq.busy}>{hq.busy === 'json' ? <span className="spinner sm" /> : '⤓'} JSON</button>
+            <button className="btn-export" onClick={() => hqExport('midi')} disabled={!!hq.busy} title={t('hq_midi_tip')}>{hq.busy === 'midi' ? <span className="spinner sm" /> : '⤓'} MIDI</button>
+            <InfoDot id="exportMidi" lang={lang} howLabel={t('help_how')} /><span className="tone-render-tag">↻ {t('tone_needs_regen')}</span>
             <button className="btn-export" onClick={() => hqExport('mp3')} disabled={!!hq.busy || !mp3Ready}>{hq.busy === 'mp3' ? <span className="spinner sm" /> : '⤓'} MP3</button>
             <button className="btn-loop" onClick={hqRunTests} disabled={!!hq.busy}>{hq.busy === 'tests' ? <span className="spinner sm" /> : '✓'} {t('hq_tests')}</button>
             <button className={'btn-loop' + (autoRender ? ' on' : '')} onClick={() => setAutoRender((v) => !v)} title={t('auto_render')}>⟳ {t('auto_render')}</button>
