@@ -575,6 +575,26 @@ function App() {
   };
   const stop = () => { window.BGMEngine.stop(); setPlaying(false); };
   const toggleLoop = () => { const v = !looping; setLooping(v); window.BGMEngine.loop = v; };
+  // Space = play/stop whichever engine was used last (Live or Studio). Skipped while typing, on a focused
+  // button (Space already presses it) and with modifier keys, so it never fights another control.
+  const spaceToggle = uR(null);
+  spaceToggle.current = () => {
+    if (lastEngine === 'studio') hqPlayToggle();
+    else if (playing) stop();
+    else play();
+  };
+  uE(() => {
+    const onKey = (e) => {
+      if (e.code !== 'Space' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      const el = e.target;
+      const tag = (el && el.tagName) || '';
+      if (/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(tag) || (el && el.isContentEditable)) return;
+      e.preventDefault(); // don't scroll the page
+      spaceToggle.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const dice = () => { const seed = Math.floor(Math.random() * 99999); update({ seed }, true); };
   const recordV1 = () => recordHistory('v1');
   const recordPro = () => recordHistory('pro');
@@ -812,7 +832,7 @@ function App() {
               <button className="btn-primary big" onClick={recordV1}>
                 <span className="dice">●</span> {t('record_btn')}
               </button>
-              <button className={'btn-play' + (playing ? ' on' : '')} onClick={playing ? stop : play}>
+              <button className={'btn-play' + (playing ? ' on' : '')} onClick={playing ? stop : play} title={t('kbd_space')}>
                 {playing ? '◼ ' + t('stop') : '▶ ' + t('play')}
               </button>
               <button className={'btn-loop' + (looping ? ' on' : '')} onClick={toggleLoop}>

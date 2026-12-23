@@ -85,7 +85,7 @@
 - **P4. 歌曲結構編輯器 + A–B 循環 + piano-roll 手編** — TODO
 - **P5. 手動和弦進行/調式編輯** — TODO
 - **P6. 參考曲匹配生成 + stem 分離** — TODO
-- **P7. 完整專案存讀/瀏覽 + 預設收藏 + 鍵盤快捷 + 批次匯出** — TODO
+- **P7. 完整專案存讀/瀏覽 + 預設收藏 + 鍵盤快捷 + 批次匯出** — 部分完成(2026-12-23):空白鍵播放／停止最後使用的引擎(Live 或 Studio),在輸入框與按鈕上不觸發;播放鍵滑過會顯示提示,`tests/keyboard.spec.js` 在 CI 驗證。其餘(專案存讀、收藏、批次匯出、更多快捷鍵)TODO
 - **P8. 遊戲用 loop metadata**(樣本級循環點給 Unity/Unreal)— 部分完成(2026-12-23):Studio 匯出的 WAV 與分段匯出的 loop 檔都帶 `smpl` 循環點(循環區或整首,依檔長換算,涵蓋 tape/tempo 變速),自測 6c 讀回驗證。Wwise/FMOD/取樣器可直接讀;Unity/Unreal 原生不讀 `smpl`,OGG 的 LOOPSTART/LOOPLENGTH 標籤待 P2 的 OGG 匯出一起做。
 - **P9. 行動裝置優化與 PWA 離線安裝** — TODO(D1 部署後真機實測驅動)
 

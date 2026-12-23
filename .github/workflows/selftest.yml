@@ -38,6 +38,11 @@ jobs:
           BASE_URL: http://localhost:8080
         run: npx playwright test tests/play.spec.js --reporter=list
 
+      - name: Run keyboard shortcut test
+        env:
+          BASE_URL: http://localhost:8080
+        run: npx playwright test tests/keyboard.spec.js --reporter=list
+
       - name: Upload report
         if: always()
         uses: actions/upload-artifact@v4
