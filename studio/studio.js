@@ -199,10 +199,10 @@ window.BGM_PRESETS = {
       const n = chans[0].length;
       const b0 = Math.max(0, Math.min(n, Math.round(lr.start * sr / (tape ? rate : 1))));
       const b1 = Math.max(b0, Math.min(n, Math.round(lr.end * sr / (tape ? rate : 1))));
-      const slice = (from, to) => { if (to <= from) return null; const cs = chans.map((d) => d.slice(from, to)); return window.BGMRender.encodeWav(cs, sr); };
+      const slice = (from, to, loop) => { if (to <= from) return null; const cs = chans.map((d) => d.slice(from, to)); return window.BGMRender.encodeWav(cs, sr, loop ? { loop: { start: 0, end: to - from } } : null); };
       return {
         intro: b0 > 0 ? slice(0, b0) : null,
-        loop: slice(b0, b1),
+        loop: slice(b0, b1, true),
         outro: b1 < n ? slice(b1, n) : null
       };
     },
@@ -526,8 +526,18 @@ window.BGM_PRESETS = {
       // tempo mode must re-render at scaled timing (cached lastRender is base tempo)
       const r = !this._mixIsNeutral() ? await this._renderWithMix() : (tempo ? await this.render() : (this.lastRender || await this.render()));
       const rt = await this._applyToneOffline(r);
-      if (tape) return window.BGMRender.encodeWav(this._resample(rt.channels, rate), rt.sr);
-      return window.BGMRender.encodeWav(rt.channels, rt.sr);
+      const channels = tape ? this._resample(rt.channels, rate) : rt.channels;
+      return window.BGMRender.encodeWav(channels, rt.sr, { loop: this._loopFrames(channels[0].length) });
+    },
+    // Loop points for a rendered file of `frames` samples: the loop region if one is set, otherwise
+    // the whole file (the render is already a seamless loop). The region is in base-tempo seconds,
+    // so it is scaled by the file's length, which covers tape and tempo speed changes alike.
+    _loopFrames(frames) {
+      const base = this.last && this.last.plan && this.last.plan.loopSec, lr = this.loopRegion;
+      if (!lr || !base || !(lr.end > lr.start)) return { start: 0, end: frames };
+      const at = (sec) => Math.max(0, Math.min(frames, Math.round(sec / base * frames)));
+      const start = at(lr.start), end = at(lr.end);
+      return end - start >= 2 ? { start, end } : { start: 0, end: frames };
     },
     async exportStems() {
       const stems = await window.BGMRender.renderStems(this.last.plan, this.last.perf, { crossfade: 0.012, target: this.mixTarget, useRealSamples: this.useRealSamples });
@@ -611,6 +621,16 @@ window.BGM_PRESETS = {
         add('MIDI export round-trips notes, tempo and track ends',
           midi.format === 1 && notes > 0 && notes <= playable && playable - notes <= playable * 0.05 && open === 0 && tempoOk,
           `${notes}/${playable} notes, ${midi.tracks.length} tracks, open=${open}`);
+      }
+
+      // 6c. WAV loop points: the 'smpl' chunk holds the loop, and the RIFF size still covers the file
+      {
+        const ch = [new Float32Array(1000), new Float32Array(1000)];
+        const ab = await window.BGMRender.encodeWav(ch, 44100, { loop: { start: 100, end: 900 } }).arrayBuffer();
+        const lp = window.BGMRender.readWavLoop(ab), plain = window.BGMRender.readWavLoop(await window.BGMRender.encodeWav(ch, 44100).arrayBuffer());
+        add('WAV export embeds sample-accurate loop points (smpl)',
+          !!lp && lp.start === 100 && lp.end === 900 && lp.riffSize === ab.byteLength - 8 && plain === null,
+          lp ? `loop ${lp.start}–${lp.end}, ${ab.byteLength} B` : 'no smpl chunk');
       }
 
       // ---- v3 quality-control tests ----

@@ -102,14 +102,40 @@
   }
 
   // ---- WAV encode from float channels ----
-  function encodeWav(channels, sr) {
+  // opts.loop = { start, end } in sample frames (end exclusive) adds a 'smpl' chunk with one
+  // forward loop, which game audio tools and samplers (Wwise, FMOD, Kontakt…) read as loop points.
+  function encodeWav(channels, sr, opts) {
     const n = channels.length, len = channels[0].length;
-    const ab = new ArrayBuffer(44 + len * n * 2), dv = new DataView(ab);
+    const lp = opts && opts.loop;
+    const loop = lp && Number.isFinite(lp.start) && Number.isFinite(lp.end)
+      ? { start: Math.max(0, Math.min(len - 1, Math.round(lp.start))), end: Math.max(0, Math.min(len, Math.round(lp.end))) } : null;
+    const smpl = loop && loop.end - loop.start >= 2 ? 8 + 60 : 0;
+    const dataBytes = len * n * 2;
+    const ab = new ArrayBuffer(44 + dataBytes + smpl), dv = new DataView(ab);
     let p = 0; const w = (s) => { for (let i = 0; i < s.length; i++) dv.setUint8(p++, s.charCodeAt(i)); };
     const u32 = (v) => { dv.setUint32(p, v, true); p += 4; }, u16 = (v) => { dv.setUint16(p, v, true); p += 2; };
-    w('RIFF'); u32(36 + len * n * 2); w('WAVE'); w('fmt '); u32(16); u16(1); u16(n); u32(sr); u32(sr * n * 2); u16(n * 2); u16(16); w('data'); u32(len * n * 2);
+    w('RIFF'); u32(36 + dataBytes + smpl); w('WAVE'); w('fmt '); u32(16); u16(1); u16(n); u32(sr); u32(sr * n * 2); u16(n * 2); u16(16); w('data'); u32(dataBytes);
     for (let i = 0; i < len; i++) for (let c = 0; c < n; c++) { let s = Math.max(-1, Math.min(1, channels[c][i])); dv.setInt16(p, s < 0 ? s * 0x8000 : s * 0x7FFF, true); p += 2; }
+    if (smpl) {
+      w('smpl'); u32(60);
+      u32(0); u32(0); u32(Math.round(1e9 / sr)); u32(60); u32(0); u32(0); u32(0);   // maker, product, sample period (ns), unity note, fraction, SMPTE
+      u32(1); u32(0);                                                                // one loop, no extra data
+      u32(0); u32(0); u32(loop.start); u32(loop.end - 1); u32(0); u32(0);           // id, forward, first and last frame (inclusive), fraction, endless
+    }
     return new Blob([ab], { type: 'audio/wav' });
+  }
+
+  // Reads the first loop of a WAV's 'smpl' chunk (for the self-test), or null.
+  function readWavLoop(buffer) {
+    const dv = new DataView(buffer);
+    for (let p = 12; p + 8 <= dv.byteLength;) {
+      const id = String.fromCharCode(dv.getUint8(p), dv.getUint8(p + 1), dv.getUint8(p + 2), dv.getUint8(p + 3)), size = dv.getUint32(p + 4, true);
+      if (id === 'smpl' && size >= 60 && dv.getUint32(p + 8 + 28, true) >= 1) {
+        return { start: dv.getUint32(p + 8 + 44, true), end: dv.getUint32(p + 8 + 48, true) + 1, riffSize: dv.getUint32(4, true) };
+      }
+      p += 8 + size + (size & 1);
+    }
+    return null;
   }
 
   // ---- MIDI-like JSON event export ----
@@ -130,7 +156,7 @@
     return new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   }
 
-  window.BGMRender = { render, renderStems, encodeWav, exportJSON, PRE, TAIL };
+  window.BGMRender = { render, renderStems, encodeWav, readWavLoop, exportJSON, PRE, TAIL };
 
   // ---- loudness normalization to a target LUFS, guarded by a true-peak ceiling.
   // Measures integrated LUFS, computes the makeup gain to hit `targetLufs`
