@@ -13,7 +13,7 @@
   const ST_TYPES = {
     style: 'string', purpose: 'string', gameGenre: 'string', moodSeeds: 'array', bpm: 'number', mood: 'number',
     density: 'number', reverb: 'number', drums: 'boolean', mode: 'string', keyIndex: 'number', seed: 'number',
-    loopSec: 'number', sourceMix: 'number', sourceShift: 'number', progression: 'string'
+    loopSec: 'number', sourceMix: 'number', sourceShift: 'number', progression: 'string', hitBeats: 'ints'
   };
 
   function b64urlEncode(text) {
@@ -53,6 +53,7 @@
     Object.keys(ST_TYPES).forEach((k) => {
       const want = ST_TYPES[k], v = st[k];
       if (want === 'array') { if (Array.isArray(v)) out[k] = v.filter((s) => typeof s === 'string' && s.length <= 40).slice(0, 12); }
+      else if (want === 'ints') { if (Array.isArray(v)) out[k] = v.filter((n) => Number.isInteger(n) && n >= 0 && n <= 100000).slice(0, 32); }
       else if (want === 'number' ? num(v) : typeof v === want) out[k] = v;
     });
     const styles = window.BGM_STYLES || [];

@@ -291,7 +291,7 @@ function SpeedRow({ rate, onSpeed, mode, onMode, label, t }) {
 // Hit-point sync (tasks.md P3): cue times from a video or game → where each lands on the beat grid,
 // for Live or Studio (both grids start at 0 s in the exported file),
 // plus nearby tempo settings at which every cue falls on a beat (or a bar line). Logic in sync.js.
-function HitSync({ engine, setting, played, beatsPerBar, rate, t, onApply }) {
+function HitSync({ engine, setting, played, beatsPerBar, rate, t, onApply, accents, onAccent }) {
   const openKey = 'bgm_sync_open' + (engine === 'studio' ? '_studio' : '');
   const [open, setOpen] = useState(() => localStorage.getItem(openKey) === '1');
   const [text, setText] = useState(() => localStorage.getItem('bgm_sync_markers') || '');
@@ -330,6 +330,21 @@ function HitSync({ engine, setting, played, beatsPerBar, rate, t, onApply }) {
                 );
               })}
             </ul>
+          )}
+          {onAccent && (
+            <div className="hitsync-accent">
+              {rows.length > 0 && (
+                <button className="mini-btn hitsync-accent-add" title={t('sync_accent_tip')}
+                  onClick={() => onAccent([...new Set(rows.map((r) => grid === 'bar' ? (r.downbeatBar - 1) * beatsPerBar : (r.bar - 1) * beatsPerBar + (r.beat - 1)))].sort((a, b) => a - b).slice(0, 32))}>
+                  💥 {t('sync_accent_add')}
+                </button>
+              )}
+              {accents && accents.length > 0 && (
+                <span className="hitsync-accent-on">{t('sync_accent_on').replace('{n}', String(accents.length))}
+                  <button className="ms-clear inline hitsync-accent-clear" onClick={() => onAccent([])}>{t('sync_accent_clear')}</button>
+                </span>
+              )}
+            </div>
           )}
           {rows.length > 0 && (
             <div className="hitsync-fits">

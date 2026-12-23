@@ -85,3 +85,48 @@ test('Studio has its own panel on the Studio grid', async ({ page }) => {
   }
   expect(errors, errors.join('\n')).toHaveLength(0);
 });
+
+test('accents land on the chosen beats and leave the rest of the track alone', async ({ page }) => {
+  await page.goto(BASE_URL + '/', { waitUntil: 'load' });
+  await page.waitForFunction(() => !!window.BGMEngine && !!window.BGMShare, null, { timeout: 60000 });
+  const r = await page.evaluate(() => {
+    const eng = Object.create(window.BGMEngine);
+    const base = { style: 'lofi', purpose: 'general', gameGenre: 'action', moodSeeds: [], bpm: 80, mood: 0.5, density: 0.55,
+      reverb: 0.3, drums: true, mode: 'major', keyIndex: 0, seed: 77, loopSec: 16, sourceMix: 0, sourceShift: 0 };
+    const plain = JSON.stringify(eng.generate(base).tracks);
+    const comp = eng.generate({ ...base, hitBeats: [3, 8, 9999, -1, 2.5] });
+    const accents = comp.tracks.drums.filter((e) => e.accent);
+    const rest = JSON.stringify({ ...comp.tracks, drums: comp.tracks.drums.filter((e) => !e.accent) });
+    const S = window.BGMShare;
+    const shared = S.decode(S.encode({ engine: 'v1', snap: { st: { seed: 1, hitBeats: [4, 'x', -2, 1.5, 12] } } })).snap.st.hitBeats;
+    return { times: accents.map((e) => Math.round(e.t * 1000)), drums: accents.map((e) => e.drum), beatMs: Math.round(comp.barSec / 4 * 1000), same: rest === plain, shared };
+  });
+  expect(r.drums).toEqual(['k', 'ho', 'c', 'k', 'ho', 'c']);             // beats 3 and 8; past-the-loop and bad values ignored
+  expect(r.times).toEqual([3, 3, 3, 8, 8, 8].map((b) => b * r.beatMs));
+  expect(r.same).toBe(true);
+  expect(r.shared).toEqual([4, 12]);
+});
+
+test('the Live panel adds accents on the cues and clears them', async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    localStorage.setItem('bgm_lang', 'zh');
+    localStorage.setItem('bgm_sync_open', '1');
+    localStorage.setItem('bgm_sync_markers', '0 1.5 1.5');
+  });
+  await page.goto(BASE_URL + '/', { waitUntil: 'load' });
+  const live = page.locator('.hitsync.live');
+  await live.locator('.hitsync-accent-add').click({ timeout: 60000 });
+  await expect(live.locator('.hitsync-accent-on')).toContainText('已加 2 個重音');
+  const beats = await page.evaluate(() => JSON.parse(localStorage.getItem('bgm_settings')).hitBeats);
+  expect(beats[0]).toBe(0);
+  expect(beats).toHaveLength(2);
+  await expect.poll(() => page.evaluate(() => window.BGMEngine.comp.tracks.drums.filter((e) => e.accent).length)).toBe(6);
+  await expect(page.locator('.hitsync.studio .hitsync-accent-add')).toHaveCount(0);   // Live only
+  await live.locator('.hitsync-accent-clear').click();
+  await expect(live.locator('.hitsync-accent-on')).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bgm_settings')).hitBeats)).toEqual([]);
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});

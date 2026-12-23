@@ -604,6 +604,17 @@
     }));
     tracks.drums.forEach((e) => { e.t = Math.max(0, e.t + (rng() - 0.5) * 0.006); e.v *= 0.88 + rng() * 0.22; });
 
+    // hit accents (tasks.md P3): beats chosen in the hit-point panel get a kick + open hat + clap,
+    // added after humanize (no rng use) so the rest of the seed's track stays exactly the same
+    const accentBeats = Array.isArray(settings.hitBeats) ? settings.hitBeats : [];
+    const beatLen = barSec / beats;
+    accentBeats.forEach((b) => {
+      if (!Number.isInteger(b) || b < 0) return;
+      const t = b * beatLen;
+      if (t >= loopSec - 0.001) return;   // past the loop's end
+      tracks.drums.push({ drum: 'k', t, v: 1, accent: true }, { drum: 'ho', t, v: 0.85, accent: true }, { drum: 'c', t, v: 0.8, accent: true });
+    });
+
     this.comp = { bpm, bars, loopSec, barSec, tracks, samplerEvents, vinyl: S.vinyl, reverbAmt,
       sourceMix: settings.sourceMix || 0 };
     return this.comp;
