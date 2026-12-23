@@ -37,28 +37,51 @@ test('the panel shows each cue on the grid and applies a suggested tempo', async
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => { localStorage.setItem('bgm_lang', 'zh'); });
   await page.goto(BASE_URL + '/', { waitUntil: 'load' });
-  const toggle = page.locator('.hitsync-toggle');
+  const live = page.locator('.hitsync.live');
+  const toggle = live.locator('.hitsync-toggle');
   await toggle.waitFor({ timeout: 60000 });
   await toggle.click();
-  const input = page.locator('.hitsync-input');
+  const input = live.locator('.hitsync-input');
   await input.fill('10 20 0:30 oops');
-  await expect(page.locator('.hitsync-bad')).toContainText('oops');
-  await expect(page.locator('.hitsync-rows li')).toHaveCount(3);
-  await expect(page.locator('.hitsync-rows li').first()).toContainText('10s');
+  await expect(live.locator('.hitsync-bad')).toContainText('oops');
+  await expect(live.locator('.hitsync-rows li')).toHaveCount(3);
+  await expect(live.locator('.hitsync-rows li').first()).toContainText('10s');
 
-  const fit = page.locator('.hitsync-fit:not([disabled])').first();
+  const fit = live.locator('.hitsync-fit:not([disabled])').first();
   await expect(fit).toBeVisible();
   const target = Number((await fit.textContent()).match(/(\d+) BPM/)[1]);
   await fit.click();
   await expect(page.locator('.toast')).toContainText(`已改為 ${target} BPM`);
   // after the switch every cue is on a beat, and the chosen tempo is marked as current
-  await expect(page.locator('.hitsync-rows li.hit')).toHaveCount(3, { timeout: 10000 });
-  await expect(page.locator('.hitsync-fit', { hasText: `✓ ${target} BPM` })).toBeDisabled();
+  await expect(live.locator('.hitsync-rows li.hit')).toHaveCount(3, { timeout: 10000 });
+  await expect(live.locator('.hitsync-fit', { hasText: `✓ ${target} BPM` })).toBeDisabled();
 
   // bar grid; the markers and the open state survive a reload
-  await page.locator('.hitsync-grid .spm-b').nth(1).click();
-  await expect(page.locator('.hitsync-rows li').first()).toContainText('小節開頭');
+  await live.locator('.hitsync-grid .spm-b').nth(1).click();
+  await expect(live.locator('.hitsync-rows li').first()).toContainText('小節開頭');
   await page.reload({ waitUntil: 'load' });
-  await expect(page.locator('.hitsync-input')).toHaveValue('10 20 0:30 oops', { timeout: 60000 });
+  await expect(live.locator('.hitsync-input')).toHaveValue('10 20 0:30 oops', { timeout: 60000 });
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});
+
+test('Studio has its own panel on the Studio grid', async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => { localStorage.setItem('bgm_lang', 'zh'); localStorage.setItem('bgm_sync_markers', '8 16'); });
+  await page.goto(BASE_URL + '/', { waitUntil: 'load' });
+  const studio = page.locator('.hitsync.studio');
+  await studio.locator('.hitsync-toggle').click({ timeout: 60000 });
+  await expect(studio.locator('.hitsync-rows li')).toHaveCount(2);
+  // the panel uses the Studio plan's tempo and meter
+  const plan = await page.evaluate(() => ({ bpm: window.BGMStudio.last.plan.bpm, bpb: window.BGMStudio.last.plan.beatsPerBar || 4 }));
+  await expect(studio.locator('.hitsync-now')).toHaveText(`${Math.round(plan.bpm * 10) / 10} BPM · ${plan.bpb}/4`);
+  const fit = studio.locator('.hitsync-fit:not([disabled])').first();
+  if (await fit.count()) {
+    const target = Number((await fit.textContent()).match(/(\d+) BPM/)[1]);
+    await fit.click();
+    await expect(studio.locator('.hitsync-rows li.hit')).toHaveCount(2, { timeout: 15000 });
+    await expect(studio.locator('.hitsync-fit', { hasText: `✓ ${target} BPM` })).toBeDisabled();
+  }
   expect(errors, errors.join('\n')).toHaveLength(0);
 });
