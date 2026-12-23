@@ -40,7 +40,7 @@ function EngineBanner({ kind, name, desc, version, open, onToggle, status }) {
 
 // Manual chord progression for the Live engine (tasks.md P5): saved on Enter or when the field loses focus;
 // anything it cannot read is shown and the style's progression is kept.
-function ProgressionField({ value, onCommit, t }) {
+function ProgressionField({ value, onCommit, t, lang }) {
   const [draft, setDraft] = uS(value);
   uE(() => { setDraft(value); }, [value]);
   const parsed = window.BGMProgression.parse(draft);
@@ -51,7 +51,7 @@ function ProgressionField({ value, onCommit, t }) {
   return (
     <div className="ctl prog-ctl">
       <div className="ctl-top">
-        <span className="ctl-label">{t('p_prog')}</span>
+        <span className="ctl-label">{t('p_prog')}<InfoDot id="progressionLive" lang={lang} howLabel={t('help_how')} /></span>
         <span className="ctl-val">{value ? `${window.BGMProgression.parse(value).chords.length} ${t('bars')}` : t('prog_style')}</span>
       </div>
       <input className="prog-input" type="text" value={draft} maxLength={80} placeholder={t('prog_ph')} title={t('prog_tip')} aria-label={t('p_prog')}
@@ -86,7 +86,7 @@ function ParamControls({ st, update, dice, t, lang, loopLabel, live }) {
           <button className="seed-dice" onClick={dice} title={t('kbd_dice')}>⚄</button>
         </div>
       </div>
-      {live && <ProgressionField value={st.progression || ''} onCommit={(v) => update({ progression: v }, true)} t={t} />}
+      {live && <ProgressionField value={st.progression || ''} onCommit={(v) => update({ progression: v }, true)} t={t} lang={lang} />}
       <div className="ctl drum-ctl">
         <Toggle label={t('p_drums')} on={st.drums} onChange={(v) => update({ drums: v }, true)} />
         <InfoDot id="drums" lang={lang} howLabel={t('help_how')} />
@@ -974,7 +974,7 @@ function App() {
               </button>
             </div>
             <SpeedRow rate={liveRate} onSpeed={liveSpeed} mode={liveSpMode} onMode={liveSpeedMode} t={t} label={<span>{t('speed_h')}<InfoDot id="speed" lang={lang} howLabel={t('help_how')} /></span>} />
-            <HitSync engine="live" setting={st.bpm} played={compInfo ? compInfo.bpm : st.bpm} beatsPerBar={S.beats || 4} rate={liveRate} t={t}
+            <HitSync engine="live" lang={lang} setting={st.bpm} played={compInfo ? compInfo.bpm : st.bpm} beatsPerBar={S.beats || 4} rate={liveRate} t={t}
               onApply={(bpm) => { update({ bpm }, true); flash(t('sync_applied').replace('{bpm}', String(bpm))); }}
               accents={st.hitBeats || []} onAccent={(beats) => update({ hitBeats: beats }, true)} />
             <div className="adaptive">
@@ -1098,7 +1098,7 @@ function App() {
           <SeekBar pos={hqPos} durationSec={(window.BGMStudio.last ? window.BGMStudio.last.plan.loopSec : (st.loopSec || 30)) / hqRate} onSeek={hqSeek} disabled={!hq.playing} />
           <SpeedRow rate={hqRate} onSpeed={hqSpeed} mode={hqSpMode} onMode={hqSpeedMode} t={t} label={<span>{t('speed_h')}<InfoDot id="speedStudio" lang={lang} howLabel={t('help_how')} /></span>} />
           {hq.plan && (
-            <HitSync engine="studio" setting={st.bpm} played={hq.plan.bpm} beatsPerBar={hq.plan.beatsPerBar || 4} rate={hqRate} t={t}
+            <HitSync engine="studio" lang={lang} setting={st.bpm} played={hq.plan.bpm} beatsPerBar={hq.plan.beatsPerBar || 4} rate={hqRate} t={t}
               onApply={(bpm) => { update({ bpm }, true); flash(t('sync_applied').replace('{bpm}', String(bpm))); }}
               accents={st.hitBeats || []} onAccent={(beats) => update({ hitBeats: beats }, true)} />
           )}

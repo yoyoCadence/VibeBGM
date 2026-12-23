@@ -291,7 +291,7 @@ function SpeedRow({ rate, onSpeed, mode, onMode, label, t }) {
 // Hit-point sync (tasks.md P3): cue times from a video or game → where each lands on the beat grid,
 // for Live or Studio (both grids start at 0 s in the exported file),
 // plus nearby tempo settings at which every cue falls on a beat (or a bar line). Logic in sync.js.
-function HitSync({ engine, setting, played, beatsPerBar, rate, t, onApply, accents, onAccent }) {
+function HitSync({ engine, setting, played, beatsPerBar, rate, t, lang, onApply, accents, onAccent }) {
   const openKey = 'bgm_sync_open' + (engine === 'studio' ? '_studio' : '');
   const [open, setOpen] = useState(() => localStorage.getItem(openKey) === '1');
   const [text, setText] = useState(() => localStorage.getItem('bgm_sync_markers') || '');
@@ -306,7 +306,10 @@ function HitSync({ engine, setting, played, beatsPerBar, rate, t, onApply, accen
   const fmtMs = (ms) => (ms > 0 ? '+' : ms < 0 ? '−' : '±') + Math.abs(ms) + ' ms';
   return (
     <div className={'hitsync ' + (engine || 'live') + (open ? ' open' : '')}>
-      <button className="hitsync-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>🎯 {t('sync_h')} {open ? '▴' : '▾'}</button>
+      <div className="hitsync-head">
+        <button className="hitsync-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>🎯 {t('sync_h')} {open ? '▴' : '▾'}</button>
+        <InfoDot id="hitSync" lang={lang} howLabel={t('help_how')} />
+      </div>
       {open && (
         <div className="hitsync-body">
           <input className="hitsync-input" type="text" value={text} onChange={(e) => setText(e.target.value)}
