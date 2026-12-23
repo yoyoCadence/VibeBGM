@@ -191,6 +191,11 @@
       en: { t: 'Export stems', what: 'Separate WAVs for drums/bass/music/lead — adjust each in a DAW.', how: 'Export stems when you want to remix or re-balance in a DAW.' },
       ja: { t: 'ステム書き出し', what: 'ドラム/ベース/和音/メロをWAVで分離。DAWで個別調整可。', how: 'DAWで再ミックス/再編曲したい時に。' }
     },
+    exportFlac: {
+      zh: { t: '匯出 FLAC', what: '和 WAV 同一段聲音(含混音、音色與變速),無損壓縮,通常小 25–45%。', how: '要無損又想省空間、或上傳到收無損格式的平台時用 FLAC。改了作曲設定要先重新生成。' },
+      en: { t: 'Export FLAC', what: 'The same audio as the WAV (mix, tone and speed applied), losslessly compressed — usually 25–45% smaller.', how: 'Use FLAC when you want lossless audio in less space, or for platforms that take lossless files. After changing composition settings, regenerate first.' },
+      ja: { t: 'FLAC書き出し', what: 'WAVと同じ音声(ミックス・音色・速度込み)をロスレス圧縮。通常25〜45%小さくなります。', how: 'ロスレスで容量を抑えたい時や、ロスレス対応の配信先に。作曲設定を変えたら先に再生成を。' }
+    },
     exportJSON: {
       zh: { t: '匯出 JSON', what: 'MIDI 式的事件資料(含種子、設定、品質報告、授權)。', how: '要程式化處理、存檔或交給開發者時匯出 JSON。' },
       en: { t: 'Export JSON', what: 'MIDI-like event data (seed, settings, QA report, license).', how: 'Export JSON for programmatic use, archiving, or developer handoff.' },

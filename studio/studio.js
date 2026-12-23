@@ -535,6 +535,14 @@ window.BGM_PRESETS = {
       for (const k in stems) out[k] = window.BGMRender.encodeWav(stems[k].channels, stems[k].sr);
       return out;
     },
+    // Lossless FLAC of the same audio as exportWav (mix, tone and speed applied), about 25–45% smaller
+    async exportFlac() {
+      const rate = this.rate || 1, tape = rate !== 1 && this.speedMode === 'tape', tempo = rate !== 1 && this.speedMode === 'tempo';
+      const r = !this._mixIsNeutral() ? await this._renderWithMix() : (tempo ? await this.render() : (this.lastRender || await this.render()));
+      const rt = await this._applyToneOffline(r);
+      const channels = tape ? this._resample(rt.channels, rate) : rt.channels;
+      return new Blob([window.BGMFlac.encodeFlac(channels, rt.sr)], { type: 'audio/flac' });
+    },
     // Standard MIDI file of the current song (notes only, at the composed tempo)
     async exportMidi() {
       return new Blob([window.BGMMidi.encodeMidi(this.last.plan, this.last.perf)], { type: 'audio/midi' });
@@ -611,6 +619,19 @@ window.BGM_PRESETS = {
         add('MIDI export round-trips notes, tempo and track ends',
           midi.format === 1 && notes > 0 && notes <= playable && playable - notes <= playable * 0.05 && open === 0 && tempoOk,
           `${notes}/${playable} notes, ${midi.tracks.length} tracks, open=${open}`);
+      }
+
+      // 6d. FLAC export decodes back to exactly the 16-bit samples a WAV would hold, and is smaller
+      {
+        const n = 20000, L = new Float32Array(n), R = new Float32Array(n);
+        for (let i = 0; i < n; i++) { L[i] = 0.6 * Math.sin(i * 0.031) + 0.2 * Math.sin(i * 0.17); R[i] = 0.5 * Math.sin(i * 0.031 + 0.4); }
+        L[123] = 1.5; R[456] = -1.5;   // clipped like the WAV encoder clips
+        const flac = window.BGMFlac.encodeFlac([L, R], 44100), back = window.BGMFlac.decodeFlac(flac);
+        const a = window.BGMFlac.toInt16(L), b = window.BGMFlac.toInt16(R);
+        let diff = 0; for (let i = 0; i < n; i++) if (back.channels[0][i] !== a[i] || back.channels[1][i] !== b[i]) diff++;
+        add('FLAC export is lossless and smaller than WAV',
+          diff === 0 && back.sampleRate === 44100 && flac.length < n * 4,
+          `${diff} differing samples, ${flac.length} B vs ${n * 4} B PCM`);
       }
 
       // ---- v3 quality-control tests ----

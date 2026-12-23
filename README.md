@@ -2,7 +2,7 @@
 
 > 純瀏覽器、核心生成與算繪在本機完成、以**亂數種子完全決定論**驅動的程序化背景音樂產生器。
 > 內建即時合成引擎(12 種風格,稱「Live」)＋ 商業級品質管線(稱「Studio」,12 種 HQ 風格),
-> 支援匯入音檔/影片做變調重混、WAV/MP3/分軌/MIDI/JSON 匯出,以及可量化、可回歸、可自動修正的音樂品質系統。
+> 支援匯入音檔/影片做變調重混、WAV/FLAC/MP3/分軌/MIDI/JSON 匯出,以及可量化、可回歸、可自動修正的音樂品質系統。
 > 核心工作流程不需後端或雲端算力；目前冷啟動仍會從 CDN 載入 React、Babel、lamejs 與字型資源。
 
 **Repository:** <https://github.com/yoyoCadence/VibeBGM> · 引擎版本 **v5.1.0** · 自測 **81/81** · 部署目標:GitHub Pages(見 [部署](#部署github-pages))
@@ -89,7 +89,7 @@ BGM Studio 的工作流從一顆可重現的 seed 出發：先用 Live 快速找
 - **動機優先(motif-first)旋律**:1 小節動機 → 重複 / 移調 / 節奏變形 / 終止解決。
 - **取樣樂器系統**:sample zones、velocity layers、round-robin、ADSR、pitch randomization、license metadata。
 - **6 匯流排混音**:Drum / Bass / Music / Lead / FX / Master,各帶 EQ + 壓縮、reverb/delay sends、**kick→bass 側鏈閃避**、master glue + brickwall 限幅、M/S 立體聲寬度。
-- **匯出**:WAV(無損)、MP3(192k)、**分軌 stems**、**標準 MIDI 檔 .mid**(每個樂器一軌、鼓在第 10 軌、段落標記、作曲時的速度)、**MIDI 式 JSON 事件**(含 seed/preset/style/license/QA)。
+- **匯出**:WAV(無損)、**FLAC**(無損壓縮,純 JS 編碼)、MP3(192k)、**分軌 stems**、**標準 MIDI 檔 .mid**(每個樂器一軌、鼓在第 10 軌、段落標記、作曲時的速度)、**MIDI 式 JSON 事件**(含 seed/preset/style/license/QA)。
 
 ### 品質管線(v3)
 - **AudioQAReport**(訊號層)+ **MusicQualityReport**(音樂層),雙報告分開呈現。
@@ -172,6 +172,7 @@ studio/
   mix.js              MixEngine:6 匯流排/側鏈/限幅/M-S 寬度 → BGMMix
   render.js           RenderEngine + QAEngine → BGMRender / BGMQA
   midi.js             標準 MIDI 檔匯出(type 1)+ 讀回 → BGMMidi
+  flac.js             FLAC 無損編碼(FIXED 預測 + Rice)+ 讀回 → BGMFlac
   quality.js          MusicQualityReport + Melody/GrooveCritic + QA v4 垂直面 → BGMQuality
   mixtargets.js       5 種 MixTarget 設定檔 → BGMMixTargets
   assets.js           資產合約 schema + 驗證 → BGMAssets
@@ -299,6 +300,7 @@ const mp3  = await BGMStudio.exportMp3();      // 需 lamejs
 const stems = await BGMStudio.exportStems();   // { DrumBus, BassBus, MusicBus, LeadBus }
 const json = await BGMStudio.exportJSON();     // MIDI 式事件 + metadata
 const mid  = await BGMStudio.exportMidi();     // 標準 MIDI 檔(.mid)
+const flac = await BGMStudio.exportFlac();     // 無損 FLAC
 
 // 品質與回歸
 const { quality } = BGMStudio.buildOne({ preset: 'lofi_cozy', seed: 7 });
