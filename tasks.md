@@ -94,6 +94,7 @@
 ## Testing / Quality
 
 - **T1. CI 上線驗證** — DONE(2026-12-23):`.github/workflows/selftest.yml` 在 GitHub Actions 綠燈(PR #5:selftest 全過,加上 `tests/play.spec.js` 播放冒煙測試三種情境全過)。
+- **T4. 響度表補上 LUFS 與 LRA** — DONE(2026-12-23):Studio 視覺檢視器的「響度表」原本只有 True Peak/RMS 並標「LUFS 待實作」。現在多一列整合 LUFS(BS.1770,刻度是目前混音目標或自訂目標),並顯示響度範圍 LRA 與短期響度最大值(EBU Tech 3342,`BGMQA.loudnessRange`,也寫進 AudioQA 的 `lra`/`shortTermMaxLufs`,品質面板多一列 LRA)。不改音樂輸出(整合 LUFS 的算法與數值不變)。自測:穩定音 ≈ 0 LU、10 dB 階梯 ≈ 10 LU。
 - **T3. 盲測輪次持續** — TODO:`?abtest=1` 聽感驗收流程已建(task.md R8/R9 記錄),新音色/作曲改動後複測。
 
 ## Technical Debt

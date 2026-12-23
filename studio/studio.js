@@ -907,6 +907,17 @@ window.BGM_PRESETS = {
         add('AudioQA reports true-peak', typeof qa.truePeakDbfs === 'number' && qa.truePeakDbfs >= -7 && qa.truePeakDbfs <= -5, `${qa.truePeakDbfs} dBTP`);
       } catch (e) { add('AudioQA LUFS/true-peak', false, String(e && e.message || e)); }
 
+      // ---- AudioQA loudness range (EBU Tech 3342): steady tone ≈ 0 LU, a 10 dB step ≈ 10 LU ----
+      try {
+        const sr = 44100, tone = (secs, amp) => { const a = new Float32Array(sr * secs); for (let i = 0; i < a.length; i++) a[i] = amp * Math.sin(2 * Math.PI * 1000 * i / sr); return a; };
+        const flat = tone(8, 0.5), loud = tone(10, 0.5), soft = tone(10, 0.5 * Math.pow(10, -10 / 20));
+        const step = new Float32Array(loud.length + soft.length); step.set(loud); step.set(soft, loud.length);
+        const a = window.BGMQA.loudnessRange([flat, flat], sr), b = window.BGMQA.loudnessRange([step, step], sr);
+        const qa = window.BGMQA.analyze({ channels: [step, step], sr: sr, length: step.length }, { sampleRate: sr });
+        add('AudioQA loudness range: steady tone ≈ 0 LU, 10 dB step ≈ 10 LU', a.lra < 0.5 && Math.abs(b.lra - 10) < 1 && qa.lra === b.lra && window.BGMQA.loudnessRange([tone(2, 0.5)], sr) === null,
+          `steady ${a.lra} LU, step ${b.lra} LU, ST max ${b.shortTermMax} LUFS`);
+      } catch (e) { add('AudioQA loudness range', false, String(e && e.message || e)); }
+
       // ---- Phase B: i18n key-set consistency across zh/en/ja ----
       if (window.BGM_I18N) {
         const zh = Object.keys(window.BGM_I18N.zh), en = Object.keys(window.BGM_I18N.en), ja = Object.keys(window.BGM_I18N.ja);

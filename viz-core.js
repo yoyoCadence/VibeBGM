@@ -158,6 +158,7 @@
         waveformOverview: overview(L, 600), stereo: r.channels.length > 1,
         bufPeak: peak, bufRms: Math.sqrt(sq / L.length),
         audioQA: r.qa || null, loopSeamScore: r.qa ? r.qa.loopSeamScore : undefined,
+        loudnessNorm: r.loudnessNorm || null,
         _Lraw: L, _Rraw: R
       };
     },

@@ -35,6 +35,7 @@
           <div className="viz-kv"><span>Clipping</span><b className={aq.clippingSamples ? 'bad' : ''}>{aq.clippingSamples}</b></div>
           <div className="viz-kv"><span>Loop seam</span><b>{aq.loopSeamScore}</b></div>
           <div className="viz-kv"><span>LUFS</span><b>{aq.lufs}</b></div>
+          {aq.lra != null && <div className="viz-kv"><span>LRA</span><b>{aq.lra} LU</b></div>}
           <div className="viz-kv"><span>True peak</span><b className={aq.truePeakDbfs > -1 ? 'bad' : ''}>{aq.truePeakDbfs}</b></div>
           <div className="viz-kv"><span>DC offset</span><b>{aq.dcOffset}</b></div>
           <div className="viz-kv"><span>Duration</span><b>{aq.durationSec}s</b></div>
