@@ -943,6 +943,8 @@ function App() {
               </button>
             </div>
             <SpeedRow rate={liveRate} onSpeed={liveSpeed} mode={liveSpMode} onMode={liveSpeedMode} t={t} label={<span>{t('speed_h')}<InfoDot id="speed" lang={lang} howLabel={t('help_how')} /></span>} />
+            <HitSync setting={st.bpm} played={compInfo ? compInfo.bpm : st.bpm} beatsPerBar={S.beats || 4} rate={liveRate} t={t}
+              onApply={(bpm) => { update({ bpm }, true); flash(t('sync_applied').replace('{bpm}', String(bpm))); }} />
             <div className="adaptive">
               <div className="ms-label">{t('layer_h')}<InfoDot id="adaptive" lang={lang} howLabel={t('help_how')} /><span className="tone-live-tag">⚡ {t('tone_live')}</span></div>
               <div className="adaptive-row">

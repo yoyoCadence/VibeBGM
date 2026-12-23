@@ -81,7 +81,7 @@
 
 - **P1. 文字提示→音樂(AI 模式收尾)** — TODO:關鍵字模式已完成;AI 模式決策記錄見 task.md #9(2026-06-25:傾向 Claude CLI 走訂閱額度;`server/` 代理已備)。需使用者定案走哪條路。
 - **P2. 真實 .mid 匯出 + 匯出格式選項**(OGG/FLAC/AAC、bitrate)— 部分完成(2026-12-23):Studio 的「MIDI」按鈕下載標準 MIDI 檔(`studio/midi.js`,type 1、每個樂器一軌、鼓走 GM 第 10 軌、段落標記、自測 6b 會讀回驗證)。另有「FLAC」按鈕(`studio/flac.js`,純 JS 無依賴的無損 16-bit 編碼,ffmpeg 解碼位元相同,自測 6d 讀回驗證)。Studio 的 MP3 可選 128/192/256/320 kbps(記在 `bgm_mp3_kbps`)。OGG/AAC 仍 TODO。
-- **P3. 對影片/命中點同步**(場景 marker 對齊)— TODO
+- **P3. 對影片/命中點同步**(場景 marker 對齊)— 部分完成(2026-12-24):Live 速度列下方的「🎯 命中點對齊」輸入影片／遊戲事件時間(秒或 分:秒),列出每個點落在第幾小節第幾拍與誤差毫秒,並找出目前 BPM ±15% 內能讓所有點都在 25 ms 內對上拍(或小節開頭)的設定,點一下套用;計入風格／用途／心情種子對 BPM 的加減與播放速度(`sync.js`,`tests/hit-sync.spec.js` 在 CI 驗證)。Studio(有前奏、段落)與自動在命中點加重拍／過門仍 TODO
 - **P4. 歌曲結構編輯器 + A–B 循環 + piano-roll 手編** — TODO
 - **P5. 手動和弦進行/調式編輯** — TODO
 - **P6. 參考曲匹配生成 + stem 分離** — TODO
