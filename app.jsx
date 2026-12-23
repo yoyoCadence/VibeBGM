@@ -700,6 +700,27 @@ function App() {
     }, 90);
     flash(t('hist_apply'));
   };
+  // share links: the entry's settings in the URL hash (share.js); opening one applies it once
+  const shareHistory = (it) => {
+    const link = window.BGMShare.linkFor(it);
+    const fallback = () => { window.prompt(t('hist_share'), link); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(() => flash(t('toast_share_copied')), fallback);
+    } else fallback();
+  };
+  uE(() => {
+    if (!window.BGMShare || !location.hash.startsWith(window.BGMShare.PREFIX)) return;
+    const shared = window.BGMShare.fromHash(location.hash);
+    // drop the hash either way, so a reload does not apply it again
+    window.history.replaceState(null, '', location.pathname + location.search);   // (`history` here is the list state)
+    if (!shared) { flash(t('toast_share_bad'), true); return; }
+    const t0 = setTimeout(() => {
+      applyHistory({ engine: shared.engine, snap: { ...shared.snap, st: { ...DEFAULTS, ...shared.snap.st } } });
+      if (shared.engine === 'pro') setLastEngine('studio'); else setLastEngine('live');
+      flash(t('toast_share_applied'));
+    }, 0);
+    return () => clearTimeout(t0);
+  }, []);
   const removeHistory = (id) => setHistory((prev) => prev.filter((e) => e.id !== id));
   const toggleFavHistory = (id) => setHistory((prev) => prev.map((e) => (e.id === id ? { ...e, fav: !e.fav } : e)));
   // Clear keeps starred entries; only remove them one by one
@@ -932,7 +953,7 @@ function App() {
       <EngineBanner kind="history" name={t('hist_h')} desc={t('studio_visual_sub')} open={histOpen} onToggle={() => setHistOpen((v) => !v)} status={<span className="eb-pill">{history.length} {t('hist_records') || ''}</span>} />
       {histOpen && (
       <section className="panel hist-panel">
-        <HistoryPanel items={histView} lang={lang} t={t} onApply={applyHistory} onRemove={removeHistory} onClear={clearHistory} onToggleFav={toggleFavHistory} onExport={exportHistory} onImport={importHistory} />
+        <HistoryPanel items={histView} lang={lang} t={t} onApply={applyHistory} onRemove={removeHistory} onClear={clearHistory} onToggleFav={toggleFavHistory} onShare={shareHistory} onExport={exportHistory} onImport={importHistory} />
       </section>
       )}
 
