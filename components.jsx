@@ -288,6 +288,63 @@ function SpeedRow({ rate, onSpeed, mode, onMode, label, t }) {
   );
 }
 
+// Hit-point sync (tasks.md P3): cue times from a video or game → where each lands on the Live beat grid,
+// plus nearby tempo settings at which every cue falls on a beat (or a bar line). Logic in sync.js.
+function HitSync({ setting, played, beatsPerBar, rate, t, onApply }) {
+  const [open, setOpen] = useState(() => localStorage.getItem('bgm_sync_open') === '1');
+  const [text, setText] = useState(() => localStorage.getItem('bgm_sync_markers') || '');
+  const [grid, setGrid] = useState('beat');
+  useEffect(() => { localStorage.setItem('bgm_sync_open', open ? '1' : '0'); }, [open]);
+  useEffect(() => { localStorage.setItem('bgm_sync_markers', text); }, [text]);
+  const S = window.BGMSync;
+  const { times, bad } = S.parseMarkers(text);
+  const bpm = played * rate;
+  const rows = times.map((time) => S.place(time, bpm, beatsPerBar));
+  const fits = S.suggest(times, { setting, shift: played - setting, rate, beatsPerBar, grid });
+  const fmtMs = (ms) => (ms > 0 ? '+' : ms < 0 ? '−' : '±') + Math.abs(ms) + ' ms';
+  return (
+    <div className={'hitsync' + (open ? ' open' : '')}>
+      <button className="hitsync-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>🎯 {t('sync_h')} {open ? '▴' : '▾'}</button>
+      {open && (
+        <div className="hitsync-body">
+          <input className="hitsync-input" type="text" value={text} onChange={(e) => setText(e.target.value)}
+            placeholder={t('sync_ph')} aria-label={t('sync_h')} title={t('sync_tip')} />
+          <div className="hitsync-grid">
+            <button className={'spm-b' + (grid === 'beat' ? ' on' : '')} onClick={() => setGrid('beat')}>{t('sync_grid_beat')}</button>
+            <button className={'spm-b' + (grid === 'bar' ? ' on' : '')} onClick={() => setGrid('bar')}>{t('sync_grid_bar')}</button>
+            <span className="hitsync-now">{Math.round(bpm * 10) / 10} BPM · {beatsPerBar}/4</span>
+          </div>
+          {bad.length > 0 && <div className="hitsync-bad">{t('sync_bad')} {bad.join(' ')}</div>}
+          {rows.length > 0 && (
+            <ul className="hitsync-rows">
+              {rows.map((r) => {
+                const off = grid === 'bar' ? r.barOffsetMs : r.beatOffsetMs;
+                return (
+                  <li key={r.time} className={Math.abs(off) <= 25 ? 'hit' : ''}>
+                    <span className="hs-time">{r.time}s</span>
+                    <span className="hs-pos">{grid === 'bar' ? t('sync_bar_n').replace('{bar}', r.downbeatBar) : t('sync_pos').replace('{bar}', r.bar).replace('{beat}', r.beat)}</span>
+                    <span className="hs-off">{fmtMs(off)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {rows.length > 0 && (
+            <div className="hitsync-fits">
+              {fits.length ? fits.map((f) => (
+                <button key={f.setting} className="mini-btn hitsync-fit" onClick={() => onApply(f.setting)} disabled={f.setting === setting}
+                  title={t('sync_fit_tip').replace('{ms}', f.worstMs)}>
+                  {f.setting === setting ? '✓ ' : ''}{f.setting} BPM <small>≤{f.worstMs} ms</small>
+                </button>
+              )) : <span className="hitsync-none">{t('sync_none')}</span>}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Per-role instrument swap: 4 dropdowns (lead/chord/bass/pad). value = swap map
 // ({} = all default). engine = 'live'|'studio' picks the instrument palette.
 function InstSwap({ engine, value, onChange, t, lang, defaults }) {
@@ -418,7 +475,7 @@ function StudioGroup({ icon, title, sub, tip, open, onToggle, children }) {
   );
 }
 
-Object.assign(window, { Knob, InfoDot, Segmented, Toggle, StyleGrid, PurposePicker, Visualizer, Waveform, Dropzone, HelpModal, HistoryPanel, ShortcutSheet, SeekBar, SpeedRow, InstSwap, MelodyPanel, StudioGroup });
+Object.assign(window, { HitSync, Knob, InfoDot, Segmented, Toggle, StyleGrid, PurposePicker, Visualizer, Waveform, Dropzone, HelpModal, HistoryPanel, ShortcutSheet, SeekBar, SpeedRow, InstSwap, MelodyPanel, StudioGroup });
 
 /* ---- help modal (beginner / pro tabs) ---- */
 function HelpModal({ topic, lang, t, onClose }) {
