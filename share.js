@@ -13,7 +13,7 @@
   const ST_TYPES = {
     style: 'string', purpose: 'string', gameGenre: 'string', moodSeeds: 'array', bpm: 'number', mood: 'number',
     density: 'number', reverb: 'number', drums: 'boolean', mode: 'string', keyIndex: 'number', seed: 'number',
-    loopSec: 'number', sourceMix: 'number', sourceShift: 'number'
+    loopSec: 'number', sourceMix: 'number', sourceShift: 'number', progression: 'string'
   };
 
   function b64urlEncode(text) {
@@ -57,6 +57,7 @@
     });
     const styles = window.BGM_STYLES || [];
     if (out.style && !styles.some((s) => s.id === out.style)) delete out.style;
+    if (typeof out.progression === 'string' && out.progression.length > 80) delete out.progression;
     if (typeof out.seed !== 'number') return null;   // a link without a seed cannot reproduce anything
     return out;
   }

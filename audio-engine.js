@@ -16,6 +16,24 @@
     };
   }
 
+  // ---- manual chord progression (tasks.md P5) ---------------------------
+  // "I V vi IV", "ii7 V7 I", "1 5 6 4" or "1-5-6-4": scale degrees, one chord per bar, looped.
+  // Roman numerals (any case; the scale decides major/minor) or digits 1-7; a trailing 7 on a
+  // numeral adds the seventh. Empty → the style's own progression.
+  const PROG_MAX = 16;
+  const ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7 };
+  function parseProgression(text) {
+    const chords = [], bad = [];
+    String(text || '').split(/[\s,，、|\-–>→]+/).filter(Boolean).forEach((tok) => {
+      const m = /^([ivIV]+)(7?)$/.exec(tok);
+      if (m && ROMAN[m[1].toLowerCase()]) chords.push({ d: ROMAN[m[1].toLowerCase()] - 1, s: !!m[2] });
+      else if (/^[1-7]$/.test(tok)) chords.push({ d: Number(tok) - 1, s: false });
+      else bad.push(tok);
+    });
+    if (chords.length > PROG_MAX) bad.push('…');
+    return { chords: chords.slice(0, PROG_MAX), bad };
+  }
+
   const SCALES = {
     major:    [0, 2, 4, 5, 7, 9, 11],
     minor:    [0, 2, 3, 5, 7, 8, 10],
@@ -433,6 +451,12 @@
     } else if (variant === 3) {
       PROG = PROG.slice().reverse();
     }
+    // a progression the user wrote replaces the style's (the rng calls above still happen,
+    // so melody and rhythm stay those of the seed)
+    if (settings.progression) {
+      const custom = parseProgression(settings.progression);
+      if (custom.chords.length && !custom.bad.length) PROG = custom.chords;
+    }
 
     // chord builder
     function chordNotes(deg, seventh, baseOct) {
@@ -815,4 +839,5 @@
   };
 
   window.BGMEngine = new BGMEngine();
+  window.BGMProgression = { parse: parseProgression, MAX_CHORDS: PROG_MAX };
 })();

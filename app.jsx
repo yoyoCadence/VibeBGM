@@ -4,7 +4,7 @@ const { useState: uS, useRef: uR, useEffect: uE, useCallback: uC } = React;
 const DEFAULTS = {
   style: 'lofi', purpose: 'general', gameGenre: 'action', moodSeeds: [], bpm: 78, mood: 0.5, density: 0.55,
   reverb: 0.34, drums: true, mode: 'auto', keyIndex: 0, seed: 4821, loopSec: 30,
-  sourceMix: 0, sourceShift: 0
+  sourceMix: 0, sourceShift: 0, progression: ''
 };
 
 function loadSaved() {
@@ -38,7 +38,31 @@ function EngineBanner({ kind, name, desc, version, open, onToggle, status }) {
   );
 }
 
-function ParamControls({ st, update, dice, t, lang, loopLabel }) {
+// Manual chord progression for the Live engine (tasks.md P5): saved on Enter or when the field loses focus;
+// anything it cannot read is shown and the style's progression is kept.
+function ProgressionField({ value, onCommit, t }) {
+  const [draft, setDraft] = uS(value);
+  uE(() => { setDraft(value); }, [value]);
+  const parsed = window.BGMProgression.parse(draft);
+  const commit = () => {
+    const clean = draft.trim().replace(/\s+/g, ' ').slice(0, 80);
+    if (!parsed.bad.length && clean !== value) onCommit(clean);
+  };
+  return (
+    <div className="ctl prog-ctl">
+      <div className="ctl-top">
+        <span className="ctl-label">{t('p_prog')}</span>
+        <span className="ctl-val">{value ? `${window.BGMProgression.parse(value).chords.length} ${t('bars')}` : t('prog_style')}</span>
+      </div>
+      <input className="prog-input" type="text" value={draft} maxLength={80} placeholder={t('prog_ph')} title={t('prog_tip')} aria-label={t('p_prog')}
+        onChange={(e) => setDraft(e.target.value)} onBlur={commit}
+        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); else if (e.key === 'Escape') { setDraft(value); setTimeout(() => e.target.blur(), 0); } }} />
+      {parsed.bad.length > 0 && <div className="prog-bad">{t('prog_bad')} {parsed.bad.join(' ')}</div>}
+    </div>
+  );
+}
+
+function ParamControls({ st, update, dice, t, lang, loopLabel, live }) {
   return (
     <div className="params">
       <Knob label={t('p_tempo')} info="bpm" lang={lang} howLabel={t('help_how')} value={st.bpm} min={40} max={200} step={1} onChange={(v) => update({ bpm: v })} fmt={(v) => v + ' BPM'} />
@@ -62,6 +86,7 @@ function ParamControls({ st, update, dice, t, lang, loopLabel }) {
           <button className="seed-dice" onClick={dice} title={t('kbd_dice')}>⚄</button>
         </div>
       </div>
+      {live && <ProgressionField value={st.progression || ''} onCommit={(v) => update({ progression: v }, true)} t={t} />}
       <div className="ctl drum-ctl">
         <Toggle label={t('p_drums')} on={st.drums} onChange={(v) => update({ drums: v }, true)} />
         <InfoDot id="drums" lang={lang} howLabel={t('help_how')} />
@@ -814,6 +839,7 @@ function App() {
     const keyName = (window.BGM_KEYS[sn.keyIndex] || 'C') + (sn.mode === 'auto' ? '' : (sn.mode === 'major' ? ' maj' : ' min'));
     const chips = [`${sn.bpm} BPM`, `${sn.loopSec}s`, `mood ${Math.round(sn.mood * 100)}%`, `dens ${Math.round(sn.density * 100)}%`, `rev ${Math.round(sn.reverb * 100)}%`, keyName, `#${sn.seed}`, `drums ${sn.drums === false ? 'off' : 'on'}`];
     if (sn.moodSeeds && sn.moodSeeds.length) chips.push('seeds ' + sn.moodSeeds.length);
+    if (!isPro && sn.progression) chips.push('♫ ' + sn.progression);
     if (isPro) { chips.push((window.BGMMixTargets.PROFILES[e.snap.mixTarget] || {}).name || e.snap.mixTarget); if (e.quality) chips.push('★ ' + e.quality.commercial); }
     const ms = e.snap.mixState || {}; if (Object.keys(ms).some((b) => ms[b] && (ms[b].mute || ms[b].solo || (ms[b].gain != null && ms[b].gain !== 1)))) chips.push('🎚 ' + t('mixer_h'));
     const autoLabel = styleName + ' · ' + sn.bpm + ' BPM';
@@ -986,7 +1012,7 @@ function App() {
             <InstSwap engine="live" value={st.instSwap || {}} onChange={(next) => update({ instSwap: next }, true)} t={t} lang={lang} defaults={(window.BGM_STYLES.find((s) => s.id === st.style) || {}).inst || {}} />
           </div>
 
-          <ParamControls st={st} update={update} dice={dice} t={t} lang={lang} loopLabel={loopLabel} />
+          <ParamControls st={st} update={update} dice={dice} t={t} lang={lang} loopLabel={loopLabel} live />
         </section>
 
         {/* RIGHT — remix + export */}
