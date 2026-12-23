@@ -785,6 +785,9 @@ body{
 .hist-row{border:1px solid var(--line);border-radius:11px;background:var(--panel2)}
 .hist-row.open{border-color:var(--acc)}
 .hist-head{display:flex;align-items:center;gap:10px;padding:11px 13px;cursor:pointer}
+.hist-star{flex:none;background:none;border:none;padding:0 2px;font-size:15px;line-height:1;cursor:pointer;color:var(--muted2);transition:.15s}
+.hist-star:hover,.hist-star.on{color:#ffc94d}
+.mini-btn.hist-favfilter.on{border-color:#ffc94d;color:#ffc94d}
 .hist-seq{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--muted2);flex:none}
 .hist-eng{font-family:var(--mono);font-size:10px;font-weight:700;padding:3px 7px;border-radius:6px;flex:none}
 .hist-eng.v1{background:color-mix(in oklch,var(--muted) 24%,transparent);color:var(--text)}
