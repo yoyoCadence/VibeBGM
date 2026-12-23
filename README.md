@@ -514,7 +514,7 @@ UI 最底 **Pro 面板 → 執行測試**,或呼叫 `await BGMStudio.runTests()`
 
 **中期**
 - [ ] 離線算繪搬到 Web Worker / WASM(或伺服器 offline render),解長循環速度。
-- [x] LUFS 整合響度量測(ITU-R BS.1770)+ true-peak — 已進 AudioQAReport(v3.15);MixTarget 絕對 LUFS 對齊(自動正規化到 −14 等)仍待做。
+- [x] LUFS 整合響度量測(ITU-R BS.1770)+ true-peak — 已進 AudioQAReport(v3.15);MixTarget 絕對 LUFS 對齊由「響度正規化」開關完成;響度範圍 LRA 與短期響度最大值(EBU Tech 3342)也已進 AudioQA,Studio 的響度表會畫出整合 LUFS 與目標刻度。
 - [ ] 真正的 MIDI(.mid)匯出(目前是 MIDI 式 JSON)。
 - [ ] 預設/專案存讀(匯出設定檔)、使用者自訂風格範本。
 

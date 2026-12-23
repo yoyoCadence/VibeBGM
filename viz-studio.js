@@ -132,13 +132,17 @@
   };
   R.fft_spectrum.live = true;
 
-  // ---- loudness_meter: peak/rms now; LUFS marked not-yet-available
+  // ---- loudness_meter: true peak, RMS and integrated LUFS (BS.1770) with the
+  // delivery target tick, plus loudness range (EBU Tech 3342) from AudioQA.
   R.loudness_meter = function (ctx, W, H, S, env) {
     const peak = S.bufPeak != null ? S.bufPeak : S.peak, rms = S.bufRms != null ? S.bufRms : S.rms;
     if (peak == null) return ph(ctx, W, H, env, env.t('viz_need_render'));
     const toDb = (v) => v > 0 ? (20 * Math.log10(v)) : -60;
-    const rows = [['True Peak', toDb(peak), -1, '#ff5d73'], ['RMS', toDb(rms), -12, env.acc]];
-    const pad = 14, lblW = 78, barH = 16, gap = 24, y0 = 18;
+    const qa = S.audioQA || {}, prof = (window.BGMMixTargets && window.BGMMixTargets.PROFILES[S.mixTarget]) || {};
+    const lufsTarget = S.loudnessNorm && S.loudnessNorm.targetLufs != null ? S.loudnessNorm.targetLufs : prof.lufs;
+    const rows = [['True Peak', toDb(peak), prof.tpMax != null ? prof.tpMax : -1, '#ff5d73'], ['RMS', toDb(rms), -12, env.acc]];
+    if (typeof qa.lufs === 'number' && isFinite(qa.lufs)) rows.push(['LUFS-I', qa.lufs, lufsTarget != null ? lufsTarget : -14, '#4fd1a5']);
+    const pad = 14, lblW = 78, barH = 14, gap = 22, y0 = 12;
     rows.forEach((r, i) => {
       const y = y0 + i * gap; ctx.fillStyle = env.muted; ctx.font = '700 10px ui-monospace,monospace'; ctx.textBaseline = 'middle'; ctx.fillText(r[0], pad, y + barH / 2);
       const bx = pad + lblW, bw = W - bx - pad - 60; ctx.fillStyle = hex(env.acc, 0.1); ctx.fillRect(bx, y, bw, barH);
@@ -146,9 +150,14 @@
       const tx = bx + bw * Math.max(0, Math.min(1, (r[2] + 60) / 60)); ctx.strokeStyle = env.text; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(tx, y - 2); ctx.lineTo(tx, y + barH + 2); ctx.stroke();
       ctx.fillStyle = env.text; ctx.font = '600 11px ui-monospace,monospace'; ctx.fillText(r[1].toFixed(1), bx + bw + 8, y + barH / 2);
     });
-    ctx.fillStyle = '#ffb020'; ctx.font = '600 9.5px ui-monospace,monospace';
-    ctx.fillText('⚠ LUFS / LRA ' + env.t('viz_lufs_na'), pad, H - 22);
-    ctx.fillStyle = env.muted; ctx.fillText(env.t('viz_target') + ': ' + (S.mixTarget || '—') + '  ·  ' + env.t('viz_ticks_pkrms'), pad, H - 8);
+    ctx.font = '600 9.5px ui-monospace,monospace';
+    if (qa.lra != null) {
+      ctx.fillStyle = env.text;
+      ctx.fillText('LRA ' + qa.lra.toFixed(1) + ' LU  ·  ST max ' + (qa.shortTermMaxLufs != null ? qa.shortTermMaxLufs.toFixed(1) : '—') + ' LUFS', pad, H - 22);
+    } else if (typeof qa.lufs !== 'number') {
+      ctx.fillStyle = '#ffb020'; ctx.fillText('⚠ LUFS ' + env.t('viz_lufs_na'), pad, H - 22);
+    }
+    ctx.fillStyle = env.muted; ctx.fillText(env.t('viz_target') + ': ' + (prof.name || S.mixTarget || '—') + (lufsTarget != null ? ' ' + lufsTarget + ' LUFS' : '') + '  ·  ' + env.t('viz_ticks_pkrms'), pad, H - 8);
   };
 
   // ---- vectorscope: stereo lissajous from rendered buffer

@@ -208,9 +208,12 @@
     for (let i = 0; i < x.length; i++) { const xn = x[i]; const yn = c.b0 * xn + c.b1 * x1 + c.b2 * x2 - c.a1 * y1 - c.a2 * y2; x2 = x1; x1 = xn; y2 = y1; y1 = yn; y[i] = yn; }
     return y;
   }
-  function integratedLUFS(ch, sr) {
+  function kWeight(ch, sr) {
     const [s1, s2] = kCoeffs(sr);
-    const kch = ch.map((d) => biquad(biquad(d, s1), s2));
+    return ch.map((d) => biquad(biquad(d, s1), s2));
+  }
+  function integratedLUFS(ch, sr) { return integratedFromK(kWeight(ch, sr), sr); }
+  function integratedFromK(kch, sr) {
     const block = Math.round(0.4 * sr), step = Math.round(0.1 * sr);
     const n = kch[0].length; const zs = [];
     for (let start = 0; start + block <= n; start += step) {
@@ -229,6 +232,28 @@
     const g2 = g1.filter((z) => lk(z) > relThresh);
     const meanZ = (g2.length ? g2 : g1).reduce((a, b) => a + b, 0) / (g2.length || g1.length);
     return -0.691 + 10 * Math.log10(meanZ + 1e-12);
+  }
+  // ---- EBU Tech 3342 loudness range (LRA) from short-term (3 s) loudness ----
+  // Short-term blocks are 3 s long, hopped every 0.1 s, summed over channels
+  // from K-weighted mean squares (prefix sums keep it linear in length). LRA is
+  // the spread between the 10th and 95th percentile of the gated blocks: an
+  // absolute gate at -70 LUFS, then a relative gate 20 LU below the energy mean
+  // of what is left. Returns null when the buffer is shorter than one block.
+  function loudnessRangeFromK(kch, sr) {
+    const n = kch[0].length, block = Math.round(3 * sr), step = Math.round(0.1 * sr);
+    if (n < block) return null;
+    const pre = new Float64Array(n + 1);
+    for (let i = 0; i < n; i++) { let e = 0; for (let c = 0; c < kch.length; c++) e += kch[c][i] * kch[c][i]; pre[i + 1] = pre[i] + e; }
+    const zs = [];
+    for (let start = 0; start + block <= n; start += step) zs.push((pre[start + block] - pre[start]) / block);
+    const lk = (z) => -0.691 + 10 * Math.log10(z + 1e-12);
+    const shortTermMax = +Math.max.apply(null, zs.map(lk)).toFixed(2);
+    const g1 = zs.filter((z) => lk(z) > -70);
+    if (!g1.length) return { lra: 0, shortTermMax };
+    const rel = lk(g1.reduce((a, b) => a + b, 0) / g1.length) - 20;
+    const vals = g1.filter((z) => lk(z) > rel).map(lk).sort((a, b) => a - b);
+    const pct = (p) => { const x = (vals.length - 1) * p, lo = Math.floor(x), hi = Math.ceil(x); return vals[lo] + (vals[hi] - vals[lo]) * (x - lo); };
+    return { lra: +Math.max(0, pct(0.95) - pct(0.10)).toFixed(2), shortTermMax };
   }
   function truePeakDb(ch) {
     // 4× cubic-oversample peak estimate (inter-sample peak)
@@ -279,7 +304,9 @@
     if (rmsDbfs < -30) warnings.push('mix is quiet (RMS ' + rmsDbfs + ' dBFS)');
 
     // ITU-R BS.1770 integrated loudness + true peak
-    const lufs = +integratedLUFS(ch, sr).toFixed(2);
+    const kch = kWeight(ch, sr);
+    const lufs = +integratedFromK(kch, sr).toFixed(2);
+    const range = loudnessRangeFromK(kch, sr);
     const truePeak = truePeakDb(ch);
     if (truePeak > -1.0) warnings.push('true-peak ' + truePeak + ' dBTP — may clip on lossy codecs / DAC');
 
@@ -287,9 +314,10 @@
       durationSec: +(len / sr).toFixed(3), sampleRate: sr, channels: ch.length,
       peakDbfs, rmsDbfs, clippingSamples: clip, dcOffset, loopSeamScore: seamScore,
       lufs, truePeakDbfs: truePeak,
+      lra: range ? range.lra : null, shortTermMaxLufs: range ? range.shortTermMax : null,
       warnings, pass: clip === 0 && peakDbfs <= -0.1 && seamScore >= 0.6
     };
   }
 
-  window.BGMQA = { analyze };
+  window.BGMQA = { analyze, loudnessRange: (ch, sr) => loudnessRangeFromK(kWeight(ch, sr), sr) };
 })();
