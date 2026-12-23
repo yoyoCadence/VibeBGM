@@ -493,11 +493,19 @@ function HistoryPanel({ items, lang, t, onApply, onRemove, onClear, onToggleFav,
   const [fEngine, setFEngine] = useState('all');
   const [fStyle, setFStyle] = useState('all');
   const [favOnly, setFavOnly] = useState(false);
+  const [query, setQuery] = useState('');
+  // every word must appear in the name, the automatic label or a chip (seed, key, BPM…), any case
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (it) => {
+    if (!words.length) return true;
+    const hay = [it.label, it.autoLabel, ...(it.chips || [])].join(' ').toLowerCase();
+    return words.every((w) => hay.includes(w));
+  };
   const fileRef = useRef(null);
   const styleOpts = [];
   const seen = {};
   items.forEach((it) => { if (!seen[it.styleKey]) { seen[it.styleKey] = 1; styleOpts.push({ k: it.styleKey, n: it.styleName }); } });
-  const filtered = items.filter((it) => (fEngine === 'all' || it.engine === fEngine) && (fStyle === 'all' || it.styleKey === fStyle) && (!favOnly || it.fav));
+  const filtered = items.filter((it) => (fEngine === 'all' || it.engine === fEngine) && (fStyle === 'all' || it.styleKey === fStyle) && (!favOnly || it.fav) && matches(it));
   const favCount = items.filter((it) => it.fav).length;
 
   // group by day (items already newest-first)
@@ -518,6 +526,8 @@ function HistoryPanel({ items, lang, t, onApply, onRemove, onClear, onToggleFav,
           {styleOpts.map((o) => <option key={o.k} value={o.k}>{o.n}</option>)}
         </select>
         <button className={'mini-btn hist-favfilter' + (favOnly ? ' on' : '')} aria-pressed={favOnly} onClick={() => setFavOnly((v) => !v)} title={t('hist_fav_only')}>★ {favCount}</button>
+        <input className="hist-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('hist_search_ph')} aria-label={t('hist_search_ph')} />
         <span className="hist-bar-sp" />
         <button className="mini-btn" onClick={onExport} disabled={!items.length}>↥ {t('hist_export')}</button>
         <button className="mini-btn" onClick={() => fileRef.current.click()}>↧ {t('hist_import')}</button>
