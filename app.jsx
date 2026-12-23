@@ -738,6 +738,23 @@ function App() {
       return next;
     }));
   };
+  // tags: words starting with # or separated by spaces/commas; at most 8, each at most 20 characters,
+  // duplicates dropped regardless of case; an empty field removes the tags
+  const tagHistory = (id, text) => {
+    const tags = [];
+    String(text || '').split(/[\s,，、]+/).forEach((w) => {
+      const tag = w.replace(/^#+/, '').slice(0, 20);
+      if (tag && tags.length < 8 && !tags.some((x) => x.toLowerCase() === tag.toLowerCase())) tags.push(tag);
+    });
+    setHistory((prev) => prev.map((e) => {
+      if (e.id !== id) return e;
+      const before = Array.isArray(e.tags) ? e.tags : [];
+      if (before.join('\n') === tags.join('\n')) return e;
+      const next = { ...e };
+      if (tags.length) next.tags = tags; else delete next.tags;
+      return next;
+    }));
+  };
   const toggleFavHistory = (id) => setHistory((prev) => prev.map((e) => (e.id === id ? { ...e, fav: !e.fav } : e)));
   // Clear keeps starred entries; only remove them one by one
   const clearHistory = () => setHistory((prev) => prev.filter((e) => e.fav));
@@ -771,7 +788,8 @@ function App() {
     if (isPro) { chips.push((window.BGMMixTargets.PROFILES[e.snap.mixTarget] || {}).name || e.snap.mixTarget); if (e.quality) chips.push('★ ' + e.quality.commercial); }
     const ms = e.snap.mixState || {}; if (Object.keys(ms).some((b) => ms[b] && (ms[b].mute || ms[b].solo || (ms[b].gain != null && ms[b].gain !== 1)))) chips.push('🎚 ' + t('mixer_h'));
     const autoLabel = styleName + ' · ' + sn.bpm + ' BPM';
-    return { ...e, label: e.name || autoLabel, autoLabel, chips, styleKey, styleName };
+    const tags = Array.isArray(e.tags) ? e.tags.filter((x) => typeof x === 'string' && x) : [];   // imported files may carry anything
+    return { ...e, label: e.name || autoLabel, autoLabel, chips, styleKey, styleName, tags };
   });
 
   const doExport = async (fmt) => {
@@ -970,7 +988,7 @@ function App() {
       <EngineBanner kind="history" name={t('hist_h')} desc={t('studio_visual_sub')} open={histOpen} onToggle={() => setHistOpen((v) => !v)} status={<span className="eb-pill">{history.length} {t('hist_records') || ''}</span>} />
       {histOpen && (
       <section className="panel hist-panel">
-        <HistoryPanel items={histView} lang={lang} t={t} onApply={applyHistory} onRemove={removeHistory} onClear={clearHistory} onToggleFav={toggleFavHistory} onShare={shareHistory} onRename={renameHistory} onExport={exportHistory} onImport={importHistory} />
+        <HistoryPanel items={histView} lang={lang} t={t} onApply={applyHistory} onRemove={removeHistory} onClear={clearHistory} onToggleFav={toggleFavHistory} onShare={shareHistory} onRename={renameHistory} onTag={tagHistory} onExport={exportHistory} onImport={importHistory} />
       </section>
       )}
 

@@ -149,3 +149,63 @@ test('the history search matches names, seeds and BPM', async ({ page }) => {
   await expect(rows).toHaveCount(3);
   expect(errors, errors.join('\n')).toHaveLength(0);
 });
+
+test('history entries can be tagged, filtered by tag and searched by #tag', async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript((items) => {
+    if (sessionStorage.getItem('tag-seeded')) return;
+    sessionStorage.setItem('tag-seeded', '1');
+    localStorage.setItem('bgm_lang', 'zh');
+    localStorage.setItem('bgm_hist_open', '1');
+    localStorage.setItem('bgm_history', JSON.stringify(items));
+  }, [{ ...entry(3, Date.now() - 1000), tags: ['Boss'] }, entry(2, Date.now() - 2000), { ...entry(1, Date.now() - 3000), tags: [42, ''] }]);
+  await page.goto(BASE_URL + '/', { waitUntil: 'load' });
+  const rows = page.locator('.hist-row');
+  await expect(rows).toHaveCount(3, { timeout: 60000 });
+  await expect(rows.nth(0).locator('.hist-tag')).toHaveText(['#Boss']);
+  await expect(rows.nth(2).locator('.hist-tag')).toHaveCount(0);   // bad tags from an imported file are ignored
+
+  // tag #002: spaces, commas and a leading # all work; duplicates (any case) are dropped
+  await rows.nth(1).locator('.hist-head').click();
+  const box = rows.nth(1).locator('.hist-tags');
+  await box.fill('#boss, 夜景  BOSS ##rain');
+  await box.press('Enter');
+  await expect(rows.nth(1).locator('.hist-tag')).toHaveText(['#boss', '#夜景', '#rain']);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('bgm_history')).find((e) => e.id === 'seed-2').tags);
+  expect(saved).toEqual(['boss', '夜景', 'rain']);
+
+  // the tag filter lists every tag in use, most used first
+  const filter = page.locator('.hist-tagfilter');
+  await expect(filter.locator('option')).toHaveText(['全部 · 標籤', '#Boss (2)', '#rain (1)', '#夜景 (1)']);
+  await filter.selectOption('boss');
+  await expect(rows).toHaveCount(2);
+  await filter.selectOption('all');
+  await expect(rows).toHaveCount(3);
+
+  // clicking a tag on a row filters by it, without opening the row
+  await rows.nth(0).locator('.hist-tag').click();
+  await expect(filter).toHaveValue('boss');
+  await expect(rows).toHaveCount(2);
+  await filter.selectOption('all');
+
+  // the search finds #tags
+  await page.locator('.hist-search').fill('#夜景');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first().locator('.hist-seq')).toHaveText('#002');
+  await page.locator('.hist-search').fill('');
+
+  // survives a reload; an empty field removes the tags and the filter goes back to all
+  await page.reload({ waitUntil: 'load' });
+  await expect(rows.nth(1).locator('.hist-tag')).toHaveCount(3, { timeout: 60000 });
+  await rows.nth(0).locator('.hist-head').click();
+  const box0 = rows.nth(0).locator('.hist-tags');
+  await expect(box0).toHaveValue('#Boss');
+  await box0.fill('');
+  await box0.press('Enter');
+  await expect(rows.nth(0).locator('.hist-tag')).toHaveCount(0);
+  expect(await page.evaluate(() => 'tags' in JSON.parse(localStorage.getItem('bgm_history'))[0])).toBe(false);
+  await expect(filter.locator('option')).toHaveText(['全部 · 標籤', '#boss (1)', '#rain (1)', '#夜景 (1)']);
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});
