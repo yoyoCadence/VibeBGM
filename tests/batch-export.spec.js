@@ -21,6 +21,16 @@ function entry(n, ts, engine) {
   };
 }
 
+/** The first loop of a WAV's 'smpl' chunk: { start, end (exclusive) } in frames, or null. */
+function wavLoop(buf) {
+  for (let p = 12; p + 8 <= buf.length;) {
+    const id = buf.slice(p, p + 4).toString('latin1'), size = buf.readUInt32LE(p + 4);
+    if (id === 'smpl' && size >= 60) return { start: buf.readUInt32LE(p + 8 + 44), end: buf.readUInt32LE(p + 8 + 48) + 1 };
+    p += 8 + size + (size & 1);
+  }
+  return null;
+}
+
 /** The entries of a stored (uncompressed) ZIP: name and data, read from the local headers. */
 function readZip(buf) {
   const out = [];
@@ -61,9 +71,28 @@ test('batch export renders the listed Live entries into one ZIP of WAVs', async 
     expect(f.data.slice(0, 4).toString()).toBe('RIFF');
     expect(f.data.slice(8, 12).toString()).toBe('WAVE');
     expect(f.data.length).toBeGreaterThan(44 + 2 * 44100 * 4);   // at least 2 s of 16-bit stereo audio
+    // loop points: from the first note (10 ms in) for one loop, ending before the reverb tail
+    const loop = wavLoop(f.data);
+    expect(loop).not.toBeNull();
+    expect(loop.start).toBe(441);
+    expect(f.data.readUInt32LE(4)).toBe(f.data.length - 8);          // RIFF size covers the smpl chunk
+    const frames = (f.data.length - 44 - 68) / 4;
+    expect(frames - loop.end).toBeGreaterThan(1.4 * 44100);          // the 1.5 s tail is outside the loop
   }
   await expect(btn).toHaveText('▤ WAV × 2');                 // back to idle
   await expect(page.locator('.toast')).toContainText('已匯出 2 首 WAV');
+
+  // a single Live WAV export carries the same loop points, scaled by the speed
+  const single = await page.evaluate(async () => {
+    const eng = Object.create(window.BGMEngine);
+    eng.rate = 2;
+    const comp = eng.generate({ style: 'lofi', purpose: 'general', gameGenre: 'action', moodSeeds: [], bpm: 90, mood: 0.5,
+      density: 0.55, reverb: 0.3, drums: true, mode: 'auto', keyIndex: 0, seed: 9, loopSec: 8, sourceMix: 0, sourceShift: 0 });
+    const loop = window.BGMRender.readWavLoop(await (await eng.exportWav()).arrayBuffer());
+    return { loop, expectEnd: 441 + Math.round(comp.loopSec / 2 * 44100) };
+  });
+  expect(single.loop.start).toBe(441);
+  expect(Math.abs(single.loop.end - single.expectEnd)).toBeLessThanOrEqual(1);
 
   // filters apply: only the tagged entry
   await page.locator('.hist-search').fill('#boss');
