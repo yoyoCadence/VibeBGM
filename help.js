@@ -181,10 +181,15 @@
       en: { t: 'Export WAV', what: 'Lossless full-loop file (44.1kHz stereo). Studio WAVs carry loop points (smpl): your loop region if set, otherwise the whole file.', how: 'Use WAV for top quality, post-production or publishing. Wwise, FMOD and samplers read the loop points directly, so no manual alignment in-game.' },
       ja: { t: 'WAV書き出し', what: 'ロスレスのループ全体(44.1kHzステレオ)。Studio の WAV にはループポイント(smpl)入り:ループ区間があればその区間、なければ全体。', how: '最高品質・後処理・配信にはWAV。Wwise・FMOD・サンプラーがループポイントをそのまま読みます。' }
     },
+    mp3Kbps: {
+      zh: { t: 'MP3 位元率', what: 'Studio 匯出 MP3 的位元率。越高音質越好、檔案越大:128 約 1 MB/分鐘,320 約 2.4 MB/分鐘。', how: '分享或網頁用 128–192;要給人後製或放進影片用 256–320。按匯出時才套用,不用重新生成。' },
+      en: { t: 'MP3 bitrate', what: 'Bitrate of the Studio MP3 export. Higher sounds better and makes bigger files: 128 is about 1 MB a minute, 320 about 2.4 MB.', how: 'Use 128–192 for sharing or the web, 256–320 for editing or video. Applied when you export; no regenerate needed.' },
+      ja: { t: 'MP3 ビットレート', what: 'Studio の MP3 書き出しのビットレート。高いほど高音質・大容量:128 は約1MB/分、320 は約2.4MB/分。', how: '共有やWebは128〜192、編集や動画用は256〜320。書き出し時に適用され、再生成は不要です。' }
+    },
     exportMp3: {
-      zh: { t: '匯出 MP3', what: '壓縮格式(192kbps),檔案小、相容性高。', how: '快速分享或網路使用時用 MP3。' },
-      en: { t: 'Export MP3', what: 'Compressed (192kbps) — small file, widely compatible.', how: 'Use MP3 for quick sharing or web.' },
-      ja: { t: 'MP3書き出し', what: '圧縮形式(192kbps)。小容量で互換性高。', how: '手軽な共有やWeb用途にMP3。' }
+      zh: { t: '匯出 MP3', what: '壓縮格式(預設 192kbps,Studio 可選 128–320),檔案小、相容性高。', how: '快速分享或網路使用時用 MP3。' },
+      en: { t: 'Export MP3', what: 'Compressed (192kbps by default; 128–320 in the Studio) — small file, widely compatible.', how: 'Use MP3 for quick sharing or web.' },
+      ja: { t: 'MP3書き出し', what: '圧縮形式(既定192kbps、Studioでは128〜320を選択可)。小容量で互換性高。', how: '手軽な共有やWeb用途にMP3。' }
     },
     exportStems: {
       zh: { t: '匯出分軌', what: '把鼓/貝斯/和聲/旋律分開成多個音檔,方便在 DAW 裡各別調整。', how: '要進一步混音或重新編排時匯出分軌。' },

@@ -222,6 +222,9 @@ function App() {
   const [hq, setHq] = uS({ busy: null, playing: false, plan: null, qa: null, quality: null, tests: null, candidates: null, golden: null, ref: null, stale: false });
   const hqRenderId = uR(0);
   const [autoRender, setAutoRender] = uS(() => localStorage.getItem('bgm_auto_render') === '1');
+  // MP3 bitrate for the Studio export (kbps); applied when exporting, nothing to regenerate
+  const [mp3Kbps, setMp3Kbps] = uS(() => { const v = parseInt(localStorage.getItem('bgm_mp3_kbps'), 10); return [128, 192, 256, 320].includes(v) ? v : 192; });
+  uE(() => { window.BGMStudio.mp3Kbps = mp3Kbps; localStorage.setItem('bgm_mp3_kbps', String(mp3Kbps)); }, [mp3Kbps]);
   const [mixState, setMixState] = uS(() => { try { return JSON.parse(localStorage.getItem('bgm_mixstate')) || {}; } catch (e) { return {}; } });
   const [hqPos, setHqPos] = uS(0);
   const [hqRate, setHqRate] = uS(1);
@@ -922,12 +925,16 @@ function App() {
             <button className="btn-loop" onClick={recordPro} disabled={!!hq.busy}>● {t('record_btn')}</button>
             <button className="btn-export" onClick={() => hqExport('wav')} disabled={!!hq.busy}>{hq.busy === 'wav' ? <span className="spinner sm" /> : '⤓'} WAV</button>
             <button className="btn-export" onClick={() => hqExport('flac')} disabled={!!hq.busy}>{hq.busy === 'flac' ? <span className="spinner sm" /> : '⤓'} FLAC</button>
-            <InfoDot id="exportFlac" lang={lang} howLabel={t('help_how')} /><span className="tone-render-tag">↻ {t('tone_needs_regen')}</span>
+            <InfoDot id="exportFlac" lang={lang} howLabel={t('help_how')} /><span className="tone-live-tag">⚡ {t('tone_live')}</span>
             <button className="btn-export" onClick={() => hqExport('stems')} disabled={!!hq.busy}>{hq.busy === 'stems' ? <span className="spinner sm" /> : '⤓'} {t('hq_stems')}</button>
             <button className="btn-export" onClick={() => hqExport('json')} disabled={!!hq.busy}>{hq.busy === 'json' ? <span className="spinner sm" /> : '⤓'} JSON</button>
             <button className="btn-export" onClick={() => hqExport('midi')} disabled={!!hq.busy} title={t('hq_midi_tip')}>{hq.busy === 'midi' ? <span className="spinner sm" /> : '⤓'} MIDI</button>
-            <InfoDot id="exportMidi" lang={lang} howLabel={t('help_how')} /><span className="tone-render-tag">↻ {t('tone_needs_regen')}</span>
+            <InfoDot id="exportMidi" lang={lang} howLabel={t('help_how')} /><span className="tone-live-tag">⚡ {t('tone_live')}</span>
             <button className="btn-export" onClick={() => hqExport('mp3')} disabled={!!hq.busy || !mp3Ready}>{hq.busy === 'mp3' ? <span className="spinner sm" /> : '⤓'} MP3</button>
+            <select className="mp3-kbps" value={mp3Kbps} onChange={(e) => setMp3Kbps(parseInt(e.target.value, 10))} disabled={!mp3Ready} aria-label={t('mp3_kbps')} title={t('mp3_kbps')}>
+              {[128, 192, 256, 320].map((k) => <option key={k} value={k}>{k} kbps</option>)}
+            </select>
+            <InfoDot id="mp3Kbps" lang={lang} howLabel={t('help_how')} /><span className="tone-live-tag">⚡ {t('tone_live')}</span>
             <button className="btn-loop" onClick={hqRunTests} disabled={!!hq.busy}>{hq.busy === 'tests' ? <span className="spinner sm" /> : '✓'} {t('hq_tests')}</button>
             <button className={'btn-loop' + (autoRender ? ' on' : '')} onClick={() => setAutoRender((v) => !v)} title={t('auto_render')}>⟳ {t('auto_render')}</button>
           </div>
