@@ -1065,6 +1065,21 @@
       if (d.type === 'kick') kickTimes.push(tSec);
     });
 
+    // hit accents (tasks.md P3): kick + crash on the beats picked in the hit-point panel. Added after
+    // every rng draw, so the rest of the performance is unchanged; plans without hitBeats are untouched.
+    (plan.hitBeats || []).forEach((b) => {
+      if (!Number.isInteger(b) || b < 0) return;
+      const tSec = b * spb;
+      if (tSec >= plan.loopSec - 0.001) return;   // past the loop's end
+      const bar = Math.floor(b / (plan.beatsPerBar || 4));
+      const sec = (plan.sections || []).find((x) => bar >= x.startBar && bar < x.startBar + x.bars);
+      const section = sec ? sec.name : null;
+      events.push({ tSec, durSec: 0.3, drumType: 'kick', vel: 1, inst: kit, bus: 'DrumBus', section, ghost: false, accent: true });
+      events.push({ tSec, durSec: 1.2, drumType: 'cymbal', vel: 0.8, inst: kit, bus: 'DrumBus', section, ghost: false, accent: true });
+      kickTimes.push(tSec);
+    });
+    kickTimes.sort((a, b) => a - b);
+
     events.sort((a, b) => a.tSec - b.tSec);
     return { events, kickTimes, loopSec: plan.loopSec };
   }
