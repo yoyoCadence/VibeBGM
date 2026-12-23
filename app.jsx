@@ -712,7 +712,7 @@ function App() {
     if (!window.BGMShare || !location.hash.startsWith(window.BGMShare.PREFIX)) return;
     const shared = window.BGMShare.fromHash(location.hash);
     // drop the hash either way, so a reload does not apply it again
-    history.replaceState(null, '', location.pathname + location.search);
+    window.history.replaceState(null, '', location.pathname + location.search);   // (`history` here is the list state)
     if (!shared) { flash(t('toast_share_bad'), true); return; }
     const t0 = setTimeout(() => {
       applyHistory({ engine: shared.engine, snap: { ...shared.snap, st: { ...DEFAULTS, ...shared.snap.st } } });
