@@ -93,7 +93,7 @@
 
 ## Testing / Quality
 
-- **T1. CI 上線驗證** — READY:push 後確認 `.github/workflows/selftest.yml` 在 GitHub Actions 綠燈(首次在此 repo 跑)。
+- **T1. CI 上線驗證** — DONE(2026-12-23):`.github/workflows/selftest.yml` 在 GitHub Actions 綠燈(PR #5:selftest 全過,加上 `tests/play.spec.js` 播放冒煙測試三種情境全過)。
 - **T3. 盲測輪次持續** — TODO:`?abtest=1` 聽感驗收流程已建(task.md R8/R9 記錄),新音色/作曲改動後複測。
 
 ## Technical Debt
@@ -120,3 +120,5 @@
 
 - M1 — Prototype 遷移進 Git repository(見上)
 - B2 — selftest spec timeout 修正(見上)
+- B1 — 播放時的 React 警告已不再重現,改由 `tests/play.spec.js` 在 CI 守住(見上)
+- T1 — CI 在 GitHub Actions 綠燈(見上)
