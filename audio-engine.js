@@ -766,6 +766,7 @@
   };
 
   // ---- offline render to AudioBuffer ------------------------------------
+  const OFFLINE_LEAD = 0.01;   // seconds of silence before the first note in an offline render
   BGMEngine.prototype.renderOffline = async function (tailSec) {
     if (!this.comp) return null;
     const rate = this.rate || 1;
@@ -782,16 +783,21 @@
       for (let c = 0; c < sb.numberOfChannels; c++) nb.copyToChannel(sb.getChannelData(c), c);
       this.sampler = Object.assign({}, this.sampler, { buffer: nb });
     }
-    ev.forEach((e) => { const abs = e.t / rate; if (abs < L + 0.001) this._fire(octx, bus, e, abs + 0.01); });
+    ev.forEach((e) => { const abs = e.t / rate; if (abs < L + 0.001) this._fire(octx, bus, e, abs + OFFLINE_LEAD); });
     this.sampler = oldSampler;
     const buf = await octx.startRendering();
     return buf;
   };
 
   // ---- WAV encode --------------------------------------------------------
-  function encodeWav(buffer) {
+  // loop (optional) = { start, end } in sample frames, end exclusive: adds a 'smpl' chunk with one forward
+  // loop, the same loop points Studio's WAVs carry (Wwise, FMOD and samplers read them).
+  function encodeWav(buffer, loop) {
     const n = buffer.numberOfChannels, len = buffer.length;
-    const out = new ArrayBuffer(44 + len * n * 2);
+    const loopStart = loop ? Math.max(0, Math.round(loop.start)) : 0;
+    const loopEnd = loop ? Math.min(len, Math.round(loop.end)) : 0;
+    const smpl = loop && loopEnd - loopStart >= 2 ? 8 + 60 : 0;
+    const out = new ArrayBuffer(44 + len * n * 2 + smpl);
     const dv = new DataView(out);
     const ch = [];
     for (let c = 0; c < n; c++) ch.push(buffer.getChannelData(c));
@@ -799,19 +805,28 @@
     const w = (s) => { for (let i = 0; i < s.length; i++) dv.setUint8(p++, s.charCodeAt(i)); };
     const u32 = (v) => { dv.setUint32(p, v, true); p += 4; };
     const u16 = (v) => { dv.setUint16(p, v, true); p += 2; };
-    w('RIFF'); u32(36 + len * n * 2); w('WAVE'); w('fmt '); u32(16); u16(1); u16(n);
+    w('RIFF'); u32(36 + len * n * 2 + smpl); w('WAVE'); w('fmt '); u32(16); u16(1); u16(n);
     u32(buffer.sampleRate); u32(buffer.sampleRate * n * 2); u16(n * 2); u16(16); w('data'); u32(len * n * 2);
     for (let i = 0; i < len; i++)
       for (let c = 0; c < n; c++) {
         let s = Math.max(-1, Math.min(1, ch[c][i]));
         dv.setInt16(p, s < 0 ? s * 0x8000 : s * 0x7FFF, true); p += 2;
       }
+    if (smpl) {
+      w('smpl'); u32(60);
+      u32(0); u32(0); u32(Math.round(1e9 / buffer.sampleRate)); u32(60); u32(0); u32(0); u32(0);
+      u32(1); u32(0);
+      u32(0); u32(0); u32(loopStart); u32(loopEnd - 1); u32(0); u32(0);   // id, forward, first and last frame (inclusive)
+    }
     return new Blob([out], { type: 'audio/wav' });
   }
 
   BGMEngine.prototype.exportWav = async function () {
     const buf = await this.renderOffline(1.5);
-    return encodeWav(buf);
+    // renderOffline starts the music OFFLINE_LEAD seconds in; the loop is the composition's length at the
+    // current speed from there, and the reverb tail after it is not part of the loop
+    const sr = buf.sampleRate, start = OFFLINE_LEAD * sr;
+    return encodeWav(buf, { start, end: start + (this.comp.loopSec / (this.rate || 1)) * sr });
   };
 
   // ---- MP3 encode (lamejs if present) -----------------------------------
