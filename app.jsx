@@ -13,6 +13,7 @@ function loadSaved() {
 }
 
 const HIST_MAX = 500;
+const BATCH_MAX = 12;   // WAVs per batch ZIP (each 30 s loop is about 5 MB)
 
 function download(blob, name) {
   const url = URL.createObjectURL(blob);
@@ -208,6 +209,7 @@ function App() {
   const [busy, setBusy] = uS(null);
   const [peaks, setPeaks] = uS(null);
   const [exporting, setExporting] = uS(null);
+  const [batch, setBatch] = uS(null);   // { done, total } while a batch export of history entries renders
   const [settingsOpen, setSettingsOpen] = uS(false);
   const [petOn, setPetOn] = uS(() => localStorage.getItem('bgm_pet') === '1');
   uE(() => { localStorage.setItem('bgm_pet', petOn ? '1' : '0'); }, [petOn]);
@@ -777,6 +779,33 @@ function App() {
       flash(t('toast_imported'));
     } catch (e) { flash(t('toast_importfail'), true); }
   };
+  // Batch export: render Live entries (in list order, at most BATCH_MAX) offline into one ZIP of WAVs.
+  // Each entry renders on its own copy of the Live engine, so the current track and playback stay untouched.
+  const batchExportLive = async (items) => {
+    const live = items.filter((it) => it.engine === 'v1').slice(0, BATCH_MAX);
+    if (!live.length || batch) return;
+    setBatch({ done: 0, total: live.length });
+    try {
+      const files = [];
+      for (const it of live) {
+        const eng = Object.create(window.BGMEngine);
+        const sp = it.snap.speed || {};
+        eng.rate = sp.liveRate || 1;
+        eng.speedMode = sp.liveSpMode === 'tape' ? 'tape' : 'tempo';
+        if (typeof it.snap.liveIntensity === 'number') eng.intensity = it.snap.liveIntensity;
+        eng.generate({ ...DEFAULTS, ...it.snap.st });
+        const blob = await eng.exportWav();
+        const seq = it.seq != null ? String(it.seq).padStart(3, '0') + '_' : '';
+        files.push({ name: `${seq}${window.BGMZip.safeName(it.label)}_${it.snap.st.bpm}bpm.wav`, data: new Uint8Array(await blob.arrayBuffer()) });
+        setBatch({ done: files.length, total: live.length });
+      }
+      download(new Blob([window.BGMZip.make(files)], { type: 'application/zip' }), `BGM_batch_${new Date().toISOString().slice(0, 10)}.zip`);
+      flash(t('toast_batch_done').replace('{n}', String(files.length)));
+    } catch (e) {
+      flash(t('toast_exportfail'), true);
+    }
+    setBatch(null);
+  };
   const histView = history.map((e) => {
     const sn = e.snap.st, isPro = e.engine === 'pro';
     const sObj = window.BGM_STYLES.find((x) => x.id === sn.style);
@@ -988,7 +1017,7 @@ function App() {
       <EngineBanner kind="history" name={t('hist_h')} desc={t('studio_visual_sub')} open={histOpen} onToggle={() => setHistOpen((v) => !v)} status={<span className="eb-pill">{history.length} {t('hist_records') || ''}</span>} />
       {histOpen && (
       <section className="panel hist-panel">
-        <HistoryPanel items={histView} lang={lang} t={t} onApply={applyHistory} onRemove={removeHistory} onClear={clearHistory} onToggleFav={toggleFavHistory} onShare={shareHistory} onRename={renameHistory} onTag={tagHistory} onExport={exportHistory} onImport={importHistory} />
+        <HistoryPanel items={histView} lang={lang} t={t} onApply={applyHistory} onRemove={removeHistory} onClear={clearHistory} onToggleFav={toggleFavHistory} onShare={shareHistory} onRename={renameHistory} onTag={tagHistory} onBatchExport={batchExportLive} batch={batch} batchMax={BATCH_MAX} onExport={exportHistory} onImport={importHistory} />
       </section>
       )}
 
