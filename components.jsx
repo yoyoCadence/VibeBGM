@@ -291,7 +291,7 @@ function SpeedRow({ rate, onSpeed, mode, onMode, label, t }) {
 // Hit-point sync (tasks.md P3): cue times from a video or game → where each lands on the beat grid,
 // for Live or Studio (both grids start at 0 s in the exported file),
 // plus nearby tempo settings at which every cue falls on a beat (or a bar line). Logic in sync.js.
-function HitSync({ engine, setting, played, beatsPerBar, rate, t, lang, onApply, accents, onAccent }) {
+function HitSync({ engine, setting, played, beatsPerBar, rate, t, lang, onApply, accents, onAccent, fill, onFill }) {
   const openKey = 'bgm_sync_open' + (engine === 'studio' ? '_studio' : '');
   const [open, setOpen] = useState(() => localStorage.getItem(openKey) === '1');
   const [text, setText] = useState(() => localStorage.getItem('bgm_sync_markers') || '');
@@ -346,6 +346,11 @@ function HitSync({ engine, setting, played, beatsPerBar, rate, t, lang, onApply,
                 <span className="hitsync-accent-on">{t('sync_accent_on').replace('{n}', String(accents.length))}
                   <button className="ms-clear inline hitsync-accent-clear" onClick={() => onAccent([])}>{t('sync_accent_clear')}</button>
                 </span>
+              )}
+              {onFill && accents && accents.length > 0 && (
+                <label className="hitsync-fill" title={t('sync_fill_tip')}>
+                  <input type="checkbox" checked={!!fill} onChange={(e) => onFill(e.target.checked)} /> 🥁 {t('sync_fill')}
+                </label>
               )}
             </div>
           )}

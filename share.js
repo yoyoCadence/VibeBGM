@@ -13,7 +13,7 @@
   const ST_TYPES = {
     style: 'string', purpose: 'string', gameGenre: 'string', moodSeeds: 'array', bpm: 'number', mood: 'number',
     density: 'number', reverb: 'number', drums: 'boolean', mode: 'string', keyIndex: 'number', seed: 'number',
-    loopSec: 'number', sourceMix: 'number', sourceShift: 'number', progression: 'string', hitBeats: 'ints'
+    loopSec: 'number', sourceMix: 'number', sourceShift: 'number', progression: 'string', hitBeats: 'ints', hitFill: 'boolean'
   };
 
   function b64urlEncode(text) {

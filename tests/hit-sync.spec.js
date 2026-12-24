@@ -107,6 +107,29 @@ test('accents land on the chosen beats and leave the rest of the track alone', a
   expect(r.shared).toEqual([4, 12]);
 });
 
+test('the optional fill leads into each accent without touching the rest', async ({ page }) => {
+  await page.goto(BASE_URL + '/', { waitUntil: 'load' });
+  await page.waitForFunction(() => !!window.BGMEngine && !!window.BGMShare, null, { timeout: 60000 });
+  const r = await page.evaluate(() => {
+    const eng = Object.create(window.BGMEngine);
+    const base = { style: 'lofi', purpose: 'general', gameGenre: 'action', moodSeeds: [], bpm: 80, mood: 0.5, density: 0.55,
+      reverb: 0.3, drums: true, mode: 'major', keyIndex: 0, seed: 77, loopSec: 16, sourceMix: 0, sourceShift: 0, hitBeats: [0, 5, 6, 9999] };
+    const off = JSON.stringify(eng.generate(base).tracks);
+    const comp = eng.generate({ ...base, hitFill: true });
+    const fills = comp.tracks.drums.filter((e) => e.fill);
+    const rest = JSON.stringify({ ...comp.tracks, drums: comp.tracks.drums.filter((e) => !e.fill) });
+    const S = window.BGMShare;
+    const shared = S.decode(S.encode({ engine: 'v1', snap: { st: { seed: 1, hitFill: true } } })).snap.st.hitFill;
+    return { beats: fills.map((e) => Math.round(e.t / (comp.barSec / 4) * 4) / 4), drums: [...new Set(fills.map((e) => e.drum))], vs: fills.map((e) => e.v), same: rest === off, shared };
+  });
+  // beat 0 has no beat before it, beat 6 follows the accent on 5, and 9999 is past the loop: only beat 5 gets a fill
+  expect(r.beats).toEqual([4, 4.25, 4.5, 4.75]);
+  expect(r.drums).toEqual(['s']);
+  expect(r.vs).toEqual([0.4, 0.55, 0.7, 0.85]);
+  expect(r.same).toBe(true);
+  expect(r.shared).toBe(true);
+});
+
 test('the Live panel adds accents on the cues and clears them', async ({ page }) => {
   test.setTimeout(120000);
   const errors = [];
@@ -125,7 +148,13 @@ test('the Live panel adds accents on the cues and clears them', async ({ page })
   expect(beats).toHaveLength(2);
   await expect.poll(() => page.evaluate(() => window.BGMEngine.comp.tracks.drums.filter((e) => e.accent).length)).toBe(6);
   await expect(page.locator('.hitsync.studio .hitsync-accent-add')).toHaveCount(0);   // Live only
+  await live.locator('.hitsync-fill input').check();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('bgm_settings')).hitFill)).toBe(true);
+  // beat 0 never gets a fill; the second cue's beat gets one unless it sits right after beat 0
+  const want = beats[1] > 1 ? 4 : 0;
+  await expect.poll(() => page.evaluate(() => window.BGMEngine.comp.tracks.drums.filter((e) => e.fill).length)).toBe(want);
   await live.locator('.hitsync-accent-clear').click();
+  await expect(live.locator('.hitsync-fill')).toHaveCount(0);
   await expect(live.locator('.hitsync-accent-on')).toHaveCount(0);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bgm_settings')).hitBeats)).toEqual([]);
   expect(errors, errors.join('\n')).toHaveLength(0);
