@@ -85,13 +85,11 @@ function ParamControls({ st, update, dice, t, lang, loopLabel, live }) {
             {window.BGM_KEYS.map((k, i) => <option key={k} value={i}>{k}</option>)}
           </select>
           <Segmented options={[{ v: 'auto', l: t('m_auto') }, { v: 'major', l: t('m_major') }, { v: 'minor', l: t('m_minor') }]} value={st.mode} onChange={(v) => update({ mode: v }, true)} />
-          {live && (
-            <select className="mode-sel" value={(window.BGM_MODES || []).indexOf(st.mode) >= 0 ? st.mode : ''} title={t('m_modes_tip')} aria-label={t('m_modes')}
-              onChange={(e) => update({ mode: e.target.value || 'auto' }, true)}>
-              <option value="">{t('m_modes')}</option>
-              {(window.BGM_MODES || []).map((m) => <option key={m} value={m}>{t('m_' + m)}</option>)}
-            </select>
-          )}
+          <select className="mode-sel" value={(window.BGM_MODES || []).indexOf(st.mode) >= 0 ? st.mode : ''} title={t('m_modes_tip')} aria-label={t('m_modes')}
+            onChange={(e) => update({ mode: e.target.value || 'auto' }, true)}>
+            <option value="">{t('m_modes')}</option>
+            {(window.BGM_MODES || []).map((m) => <option key={m} value={m}>{t('m_' + m)}</option>)}
+          </select>
         </div>
       </div>
       <div className="ctl">
@@ -468,7 +466,9 @@ function App() {
     }
     return r;
   };
-  const hqSettings = () => ({ preset: hqPreset, seed: st.seed, bpm: st.bpm, loopSec: st.loopSec, mood: st.mood, density: st.density, reverb: st.reverb, keyIndex: st.keyIndex, drums: st.drums, moodSeeds: (st.moodSeeds || []).slice(), purpose: hqPurpose, instSwap: Object.assign({}, hqInstSwap), melodyRules: hqMelodyRules(), hitBeats: (st.hitBeats || []).slice(), hitFill: !!st.hitFill });
+  const hqSettings = () => ({ preset: hqPreset, seed: st.seed, bpm: st.bpm, loopSec: st.loopSec, mood: st.mood, density: st.density, reverb: st.reverb, keyIndex: st.keyIndex, drums: st.drums, moodSeeds: (st.moodSeeds || []).slice(), purpose: hqPurpose, instSwap: Object.assign({}, hqInstSwap), melodyRules: hqMelodyRules(), hitBeats: (st.hitBeats || []).slice(), hitFill: !!st.hitFill,
+    // a church mode picked in the key row replaces the preset's scale; auto/major/minor leave it alone
+    ...((window.BGM_MODES || []).indexOf(st.mode) >= 0 ? { scale: st.mode } : {}) });
   const hqBase = () => ({ preset: hqPreset, bpm: st.bpm, loopSec: st.loopSec, mood: st.mood, density: st.density, reverb: st.reverb, keyIndex: st.keyIndex, drums: st.drums, moodSeeds: (st.moodSeeds || []).slice(), purpose: hqPurpose, instSwap: Object.assign({}, hqInstSwap), melodyRules: hqMelodyRules() });
   uE(() => { window.BGMStudio.setMixTarget(mixTarget); localStorage.setItem('bgm_mixtarget', mixTarget); }, [mixTarget]);
   uE(() => { localStorage.setItem('bgm_hqpreset', hqPreset); }, [hqPreset]);
@@ -481,7 +481,7 @@ function App() {
       if (!applyingHistory.current) setHqSectionVars({});   // a fresh composition clears any section rerolls (but not during a history apply)
     } catch (e) {}
     /* eslint-disable-next-line */
-  }, [st.seed, st.bpm, st.loopSec, st.mood, st.density, st.reverb, st.keyIndex, st.drums, st.moodSeeds, st.hitBeats, st.hitFill, hqPreset, hqPurpose, hqInstSwap, mixTarget, loudnessNorm, loudTarget, hqMelody, hqMelodyCustom, hqMelodyOn]);
+  }, [st.seed, st.bpm, st.loopSec, st.mood, st.density, st.reverb, st.keyIndex, st.drums, st.moodSeeds, st.hitBeats, st.hitFill, st.mode, hqPreset, hqPurpose, hqInstSwap, mixTarget, loudnessNorm, loudTarget, hqMelody, hqMelodyCustom, hqMelodyOn]);
   // auto-render (debounced) — ONLY keeps an already-playing Studio in sync.
   // Shared top controls also drive Live, so we must never let a Live-only edit
   // spontaneously start Studio playback; if Studio is stopped we just leave it
