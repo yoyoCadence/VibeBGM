@@ -231,3 +231,31 @@ test.describe('file names in Taipei', () => {
     expect(download.suggestedFilename()).toBe('BGM_history_2026-12-25.json');
   });
 });
+
+test('a damaged history in storage is skipped, the page still opens', async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // first run: not an array at all
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('damaged-step') === '2') return;
+    localStorage.setItem('bgm_lang', 'zh');
+    localStorage.setItem('bgm_hist_open', '1');
+    localStorage.setItem('bgm_history', sessionStorage.getItem('damaged-step') === '1'
+      ? JSON.stringify([null, 5, { id: 'x' }, { id: 'y', engine: 'v1', snap: {} }])
+      : JSON.stringify({ items: 'nope' }));
+  });
+  await page.goto(BASE_URL + '/', { waitUntil: 'load' });
+  await expect(page.locator('.hist-empty').first()).toBeVisible({ timeout: 60000 });
+  // second run: an array of broken entries next to a good one
+  await page.evaluate(() => sessionStorage.setItem('damaged-step', '1'));
+  await page.addInitScript((good) => {
+    if (sessionStorage.getItem('damaged-step') !== '1') return;
+    const list = JSON.parse(localStorage.getItem('bgm_history'));
+    list.push(good);
+    localStorage.setItem('bgm_history', JSON.stringify(list));
+  }, entry(1, Date.now()));
+  await page.reload({ waitUntil: 'load' });
+  await expect(page.locator('.hist-row')).toHaveCount(1, { timeout: 60000 });
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});
