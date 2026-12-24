@@ -344,8 +344,16 @@ function App() {
     const p = window.BGMStudio.last.plan;
     return { start: hqLoop.startBar * p.barSec, end: hqLoop.endBar * p.barSec };
   }, [hqLoop]);
-  // also when the song changes: the region is in bars, and a new tempo changes how long a bar is
-  uE(() => { const r = loopRegionSec(); window.BGMStudio.setLoopRegion(r ? r.start : null, r ? r.end : null); /* eslint-disable-next-line */ }, [hqLoop, hq.plan]);
+  // also when the song changes: the region is in bars, and a new tempo changes how long a bar is. A new song plays
+  // only after its next render, so while the old one is still playing its loop points stay; the next play uses the new.
+  const loopPlanRef = uR(null);
+  uE(() => {
+    const r = loopRegionSec(), S = window.BGMStudio;
+    const songChanged = loopPlanRef.current !== hq.plan; loopPlanRef.current = hq.plan;
+    if (songChanged && S.playing && hq.stale) { S.loopRegion = r ? { start: r.start, end: r.end } : null; return; }
+    S.setLoopRegion(r ? r.start : null, r ? r.end : null);
+    /* eslint-disable-next-line */
+  }, [hqLoop, hq.plan]);
   const [useRealSmp, setUseRealSmp] = uS(() => localStorage.getItem('bgm_realsmp') === '1');
   const [smpSnap, setSmpSnap] = uS(() => window.BGMSamples ? window.BGMSamples.snapshot() : { packs: {}, stylePacks: {} });
   uE(() => { if (!window.BGMSamples) return; return window.BGMSamples.onChange(setSmpSnap); }, []);
