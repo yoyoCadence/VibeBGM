@@ -59,6 +59,7 @@
     const styles = window.BGM_STYLES || [];
     if (out.style && !styles.some((s) => s.id === out.style)) delete out.style;
     if (typeof out.progression === 'string' && out.progression.length > 80) delete out.progression;
+    if (out.mode && ['auto', 'major', 'minor'].concat(window.BGM_MODES || []).indexOf(out.mode) < 0) delete out.mode;
     if (typeof out.seed !== 'number') return null;   // a link without a seed cannot reproduce anything
     return out;
   }

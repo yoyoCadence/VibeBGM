@@ -107,3 +107,39 @@ test('Studio takes a custom progression from the melody panel', async ({ page })
   await expect.poll(degs).toEqual([0, 4, 5, 3]);
   expect(errors, errors.join('\n')).toHaveLength(0);
 });
+
+test('Live modes use their own scale, reach the panel, and bad modes are dropped from share links', async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => localStorage.setItem('bgm_lang', 'zh'));
+  await page.goto(BASE_URL + '/', { waitUntil: 'load' });
+  await page.waitForFunction(() => !!window.BGMEngine && !!window.BGMShare && !!window.BGM_MODES, null, { timeout: 60000 });
+  const r = await page.evaluate(() => {
+    const base = { style: 'lofi', purpose: 'general', gameGenre: 'action', moodSeeds: [], bpm: 80, mood: 0.5, density: 0.55,
+      reverb: 0.3, drums: true, keyIndex: 0, seed: 77, loopSec: 16, sourceMix: 0, sourceShift: 0 };
+    const pcs = (mode) => {
+      const comp = Object.create(window.BGMEngine).generate({ ...base, mode });
+      const set = new Set();
+      ['pad', 'chord', 'lead'].forEach((k) => comp.tracks[k].forEach((e) => set.add(((Math.round(69 + 12 * Math.log2(e.f / 440)) % 12) + 12) % 12)));
+      return [...set].sort((a, b) => a - b);
+    };
+    const S = window.BGMShare;
+    const mode = (m) => (S.decode(S.encode({ engine: 'v1', snap: { st: { seed: 1, mode: m } } })) || { snap: { st: {} } }).snap.st.mode;
+    return { modes: window.BGM_MODES, lydian: pcs('lydian'), phrygian: pcs('phrygian'), mixolydian: pcs('mixolydian'), keep: mode('lydian'), drop: mode('locrian-ish') };
+  });
+  expect(r.modes).toEqual(['dorian', 'mixolydian', 'lydian', 'phrygian']);
+  expect(r.lydian).toEqual([0, 2, 4, 6, 7, 9, 11]);
+  expect(r.phrygian).toEqual([0, 1, 3, 5, 7, 8, 10]);
+  expect(r.mixolydian).toEqual([0, 2, 4, 5, 7, 9, 10]);
+  expect(r.keep).toBe('lydian');
+  expect(r.drop).toBeUndefined();
+
+  const sel = page.locator('.mode-sel').first();
+  await sel.selectOption('lydian', { timeout: 60000 });
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('bgm_settings')).mode)).toBe('lydian');
+  await expect(page.locator('.ctl-val', { hasText: 'Lydian' }).first()).toBeVisible();
+  await sel.selectOption('');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('bgm_settings')).mode)).toBe('auto');
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});

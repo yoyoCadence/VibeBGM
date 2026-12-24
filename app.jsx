@@ -62,6 +62,14 @@ function ProgressionField({ value, onCommit, t, lang }) {
   );
 }
 
+// short label for the key readout and history chips: '' for auto, maj/min, or the mode's name
+function modeLabel(mode) {
+  if (!mode || mode === 'auto') return '';
+  if (mode === 'major') return 'maj';
+  if (mode === 'minor') return 'min';
+  return mode.charAt(0).toUpperCase() + mode.slice(1);
+}
+
 function ParamControls({ st, update, dice, t, lang, loopLabel, live }) {
   return (
     <div className="params">
@@ -71,12 +79,19 @@ function ParamControls({ st, update, dice, t, lang, loopLabel, live }) {
       <Knob label={t('p_density')} info="density" lang={lang} howLabel={t('help_how')} value={st.density} min={0} max={1} step={0.01} onChange={(v) => update({ density: v })} fmt={(v) => Math.round(v * 100) + '%'} />
       <Knob label={t('p_reverb')} info="reverb" lang={lang} howLabel={t('help_how')} value={st.reverb} min={0} max={1} step={0.01} onChange={(v) => update({ reverb: v })} fmt={(v) => Math.round(v * 100) + '%'} />
       <div className="ctl">
-        <div className="ctl-top"><span className="ctl-label">{t('p_key')}<InfoDot id="key" lang={lang} howLabel={t('help_how')} /></span><span className="ctl-val">{window.BGM_KEYS[st.keyIndex]} {st.mode === 'auto' ? '' : st.mode === 'major' ? 'maj' : 'min'}</span></div>
+        <div className="ctl-top"><span className="ctl-label">{t('p_key')}<InfoDot id="key" lang={lang} howLabel={t('help_how')} /></span><span className="ctl-val">{window.BGM_KEYS[st.keyIndex]} {modeLabel(st.mode)}</span></div>
         <div className="key-row">
           <select className="key-sel" value={st.keyIndex} onChange={(e) => update({ keyIndex: parseInt(e.target.value) }, true)}>
             {window.BGM_KEYS.map((k, i) => <option key={k} value={i}>{k}</option>)}
           </select>
           <Segmented options={[{ v: 'auto', l: t('m_auto') }, { v: 'major', l: t('m_major') }, { v: 'minor', l: t('m_minor') }]} value={st.mode} onChange={(v) => update({ mode: v }, true)} />
+          {live && (
+            <select className="mode-sel" value={(window.BGM_MODES || []).indexOf(st.mode) >= 0 ? st.mode : ''} title={t('m_modes_tip')} aria-label={t('m_modes')}
+              onChange={(e) => update({ mode: e.target.value || 'auto' }, true)}>
+              <option value="">{t('m_modes')}</option>
+              {(window.BGM_MODES || []).map((m) => <option key={m} value={m}>{t('m_' + m)}</option>)}
+            </select>
+          )}
         </div>
       </div>
       <div className="ctl">
@@ -840,7 +855,7 @@ function App() {
     const sObj = window.BGM_STYLES.find((x) => x.id === sn.style);
     const styleName = isPro ? ((window.BGM_PRESETS[e.snap.hqPreset] || {}).name || e.snap.hqPreset) : (sObj ? sObj.name : sn.style);
     const styleKey = isPro ? 'pro:' + e.snap.hqPreset : 'v1:' + sn.style;
-    const keyName = (window.BGM_KEYS[sn.keyIndex] || 'C') + (sn.mode === 'auto' ? '' : (sn.mode === 'major' ? ' maj' : ' min'));
+    const keyName = (window.BGM_KEYS[sn.keyIndex] || 'C') + (modeLabel(sn.mode) ? ' ' + modeLabel(sn.mode) : '');
     const chips = [`${sn.bpm} BPM`, `${sn.loopSec}s`, `mood ${Math.round(sn.mood * 100)}%`, `dens ${Math.round(sn.density * 100)}%`, `rev ${Math.round(sn.reverb * 100)}%`, keyName, `#${sn.seed}`, `drums ${sn.drums === false ? 'off' : 'on'}`];
     if (sn.moodSeeds && sn.moodSeeds.length) chips.push('seeds ' + sn.moodSeeds.length);
     if (!isPro && sn.progression) chips.push('♫ ' + sn.progression);
