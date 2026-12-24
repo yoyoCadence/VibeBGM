@@ -614,6 +614,15 @@
       if (t >= loopSec - 0.001) return;   // past the loop's end
       tracks.drums.push({ drum: 'k', t, v: 1, accent: true }, { drum: 'ho', t, v: 0.85, accent: true }, { drum: 'c', t, v: 0.8, accent: true });
     });
+    // optional lead-in fill (tasks.md P3): a four-step snare build on the beat before each accent,
+    // skipped for beat 0 and when the previous beat is itself an accent; also no rng use
+    if (settings.hitFill === true) {
+      const accentSet = new Set(accentBeats.filter((b) => Number.isInteger(b) && b >= 0));
+      accentSet.forEach((b) => {
+        if (b < 1 || accentSet.has(b - 1) || b * beatLen >= loopSec - 0.001) return;
+        [0.4, 0.55, 0.7, 0.85].forEach((v, k) => tracks.drums.push({ drum: 's', t: (b - 1 + k / 4) * beatLen, v, fill: true }));
+      });
+    }
 
     this.comp = { bpm, bars, loopSec, barSec, tracks, samplerEvents, vinyl: S.vinyl, reverbAmt,
       sourceMix: settings.sourceMix || 0 };

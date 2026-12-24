@@ -4,7 +4,7 @@ const { useState: uS, useRef: uR, useEffect: uE, useCallback: uC } = React;
 const DEFAULTS = {
   style: 'lofi', purpose: 'general', gameGenre: 'action', moodSeeds: [], bpm: 78, mood: 0.5, density: 0.55,
   reverb: 0.34, drums: true, mode: 'auto', keyIndex: 0, seed: 4821, loopSec: 30,
-  sourceMix: 0, sourceShift: 0, progression: '', hitBeats: []
+  sourceMix: 0, sourceShift: 0, progression: '', hitBeats: [], hitFill: false
 };
 
 function loadSaved() {
@@ -844,7 +844,7 @@ function App() {
     const chips = [`${sn.bpm} BPM`, `${sn.loopSec}s`, `mood ${Math.round(sn.mood * 100)}%`, `dens ${Math.round(sn.density * 100)}%`, `rev ${Math.round(sn.reverb * 100)}%`, keyName, `#${sn.seed}`, `drums ${sn.drums === false ? 'off' : 'on'}`];
     if (sn.moodSeeds && sn.moodSeeds.length) chips.push('seeds ' + sn.moodSeeds.length);
     if (!isPro && sn.progression) chips.push('♫ ' + sn.progression);
-    if (sn.hitBeats && sn.hitBeats.length) chips.push('💥 ' + sn.hitBeats.length);
+    if (sn.hitBeats && sn.hitBeats.length) chips.push('💥 ' + sn.hitBeats.length + (sn.hitFill ? '+🥁' : ''));
     if (isPro) { chips.push((window.BGMMixTargets.PROFILES[e.snap.mixTarget] || {}).name || e.snap.mixTarget); if (e.quality) chips.push('★ ' + e.quality.commercial); }
     const ms = e.snap.mixState || {}; if (Object.keys(ms).some((b) => ms[b] && (ms[b].mute || ms[b].solo || (ms[b].gain != null && ms[b].gain !== 1)))) chips.push('🎚 ' + t('mixer_h'));
     const autoLabel = styleName + ' · ' + sn.bpm + ' BPM';
@@ -976,7 +976,8 @@ function App() {
             <SpeedRow rate={liveRate} onSpeed={liveSpeed} mode={liveSpMode} onMode={liveSpeedMode} t={t} label={<span>{t('speed_h')}<InfoDot id="speed" lang={lang} howLabel={t('help_how')} /></span>} />
             <HitSync engine="live" lang={lang} setting={st.bpm} played={compInfo ? compInfo.bpm : st.bpm} beatsPerBar={S.beats || 4} rate={liveRate} t={t}
               onApply={(bpm) => { update({ bpm }, true); flash(t('sync_applied').replace('{bpm}', String(bpm))); }}
-              accents={st.hitBeats || []} onAccent={(beats) => update({ hitBeats: beats }, true)} />
+              accents={st.hitBeats || []} onAccent={(beats) => update({ hitBeats: beats }, true)}
+              fill={!!st.hitFill} onFill={(on) => update({ hitFill: on }, true)} />
             <div className="adaptive">
               <div className="ms-label">{t('layer_h')}<InfoDot id="adaptive" lang={lang} howLabel={t('help_how')} /><span className="tone-live-tag">⚡ {t('tone_live')}</span></div>
               <div className="adaptive-row">
