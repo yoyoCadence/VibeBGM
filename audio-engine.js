@@ -38,10 +38,16 @@
     major:    [0, 2, 4, 5, 7, 9, 11],
     minor:    [0, 2, 3, 5, 7, 8, 10],
     dorian:   [0, 2, 3, 5, 7, 9, 10],
+    mixolydian: [0, 2, 4, 5, 7, 9, 10],
+    lydian:   [0, 2, 4, 6, 7, 9, 11],
+    phrygian: [0, 1, 3, 5, 7, 8, 10],
     pentaMaj: [0, 2, 4, 7, 9],
     pentaMin: [0, 3, 5, 7, 10]
   };
   const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  // modes the user can pick directly (tasks.md P5); 'auto' / 'major' / 'minor' keep the style's own mapping
+  const CHURCH_MODES = ['dorian', 'mixolydian', 'lydian', 'phrygian'];
+  window.BGM_MODES = CHURCH_MODES.slice();
 
   // ---- shared buffers ----------------------------------------------------
   function makeNoise(ctx) {
@@ -429,7 +435,8 @@
     const keyIdx = settings.keyIndex != null ? settings.keyIndex : 0;
     const biasMode = moodMode || adj.modeBias;
     const effMode = settings.mode === 'auto' ? (biasMode || 'auto') : settings.mode;
-    let scaleName = effMode === 'major' ? (S.scale === 'pentaMin' ? 'pentaMaj' : (S.scale === 'minor' || S.scale === 'dorian' ? 'major' : S.scale))
+    let scaleName = CHURCH_MODES.indexOf(effMode) >= 0 ? effMode
+                  : effMode === 'major' ? (S.scale === 'pentaMin' ? 'pentaMaj' : (S.scale === 'minor' || S.scale === 'dorian' ? 'major' : S.scale))
                   : effMode === 'minor' ? (S.scale === 'pentaMaj' ? 'pentaMin' : (S.scale === 'major' ? 'minor' : S.scale))
                   : S.scale;
     const scale = SCALES[scaleName] || SCALES.major;
