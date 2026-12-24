@@ -209,3 +209,25 @@ test('history entries can be tagged, filtered by tag and searched by #tag', asyn
   await expect(filter.locator('option')).toHaveText(['全部 · 標籤', '#boss (1)', '#rain (1)', '#夜景 (1)']);
   expect(errors, errors.join('\n')).toHaveLength(0);
 });
+
+test.describe('file names in Taipei', () => {
+  test.use({ timezoneId: 'Asia/Taipei' });
+
+  test('the history export is named by the local date, not the UTC date', async ({ page }) => {
+    test.setTimeout(120000);
+    // 23:30 UTC on 24 Dec is 07:30 on 25 Dec in Taipei
+    await page.clock.setFixedTime(new Date('2026-12-24T23:30:00Z'));
+    await page.addInitScript((items) => {
+      localStorage.setItem('bgm_lang', 'zh');
+      localStorage.setItem('bgm_hist_open', '1');
+      localStorage.setItem('bgm_history', JSON.stringify(items));
+    }, [entry(1, Date.parse('2026-12-24T23:00:00Z'))]);
+    await page.goto(BASE_URL + '/', { waitUntil: 'load' });
+    await expect(page.locator('.hist-row')).toHaveCount(1, { timeout: 60000 });
+    const [download] = await Promise.all([
+      page.waitForEvent('download', { timeout: 30000 }),
+      page.locator('.mini-btn', { hasText: '↥' }).click()
+    ]);
+    expect(download.suggestedFilename()).toBe('BGM_history_2026-12-25.json');
+  });
+});

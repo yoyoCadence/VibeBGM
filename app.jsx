@@ -15,6 +15,12 @@ function loadSaved() {
 const HIST_MAX = 500;
 const BATCH_MAX = 12;   // WAVs per batch ZIP (each 30 s loop is about 5 MB)
 
+/** YYYY-MM-DD in the user's own time zone, for file names (toISOString gives the UTC date). */
+function localDate(d = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 function download(blob, name) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a'); a.href = url; a.download = name;
@@ -806,7 +812,7 @@ function App() {
   const clearHistory = () => setHistory((prev) => prev.filter((e) => e.fav));
   const exportHistory = () => {
     const blob = new Blob([JSON.stringify({ schema: 'bgm-studio-history/1', exportedAt: new Date().toISOString(), count: history.length, items: history }, null, 2)], { type: 'application/json' });
-    download(blob, `BGM_history_${new Date().toISOString().slice(0, 10)}.json`);
+    download(blob, `BGM_history_${localDate()}.json`);
   };
   const importHistory = async (file) => {
     try {
@@ -843,7 +849,7 @@ function App() {
         files.push({ name: `${seq}${window.BGMZip.safeName(it.label)}_${it.snap.st.bpm}bpm.wav`, data: new Uint8Array(await blob.arrayBuffer()) });
         setBatch({ done: files.length, total: live.length });
       }
-      download(new Blob([window.BGMZip.make(files)], { type: 'application/zip' }), `BGM_batch_${new Date().toISOString().slice(0, 10)}.zip`);
+      download(new Blob([window.BGMZip.make(files)], { type: 'application/zip' }), `BGM_batch_${localDate()}.zip`);
       flash(t('toast_batch_done').replace('{n}', String(files.length)));
     } catch (e) {
       flash(t('toast_exportfail'), true);
