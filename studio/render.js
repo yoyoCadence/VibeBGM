@@ -10,11 +10,11 @@
   const PRE = 0.05;     // lead-in so envelopes don't start exactly at t=0
   const TAIL = 2.6;     // reverb/delay tail captured past the loop point
 
-  async function renderBuffer(plan, events, kickTimes, target, useRealSamples, useNodeSynth) {
+  async function renderBuffer(plan, events, kickTimes, target, useRealSamples, useNodeSynth, studio) {
     const sr = plan.sampleRate;
     const total = Math.ceil((PRE + plan.loopSec + TAIL) * sr);
     const octx = new OfflineAudioContext(2, total, sr);
-    const mix = window.BGMMix.build(octx, plan, target);
+    const mix = window.BGMMix.build(octx, plan, target, studio);
     const instIds = [...new Set(events.map((e) => e.inst))];
     const buffers = window.BGMInstruments.ensureBuffers(octx, instIds, { useRealSamples: !!useRealSamples, nodeSynth: useNodeSynth !== false });
     const state = window.BGMInstruments.newState();
@@ -69,7 +69,7 @@
 
   async function render(plan, perf, opts) {
     opts = Object.assign({ crossfade: 0, normalize: true }, opts || {});
-    const buf = await renderBuffer(plan, perf.events, perf.kickTimes, opts.target, opts.useRealSamples, opts.useNodeSynth);
+    const buf = await renderBuffer(plan, perf.events, perf.kickTimes, opts.target, opts.useRealSamples, opts.useNodeSynth, opts.studio);
     const loop = makeLoop(buf, plan, opts);
     // optional loudness normalization to the delivery target (ITU-R BS.1770).
     // Deterministic: pure measure → fixed-gain → true-peak guard. Off by default

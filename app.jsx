@@ -21,6 +21,34 @@ function localDate(d = new Date()) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+/** Melody rules for the Studio engine: the preset's rules with any custom overrides; null = free (golden-compatible). */
+function melodyRulesFor(melody, melodyOn, custom) {
+  if (melody === 'free' || !melodyOn || !window.BGMMelodyRules) return null;
+  const base = window.BGMMelodyRules.defaultsFor(melody);
+  if (!base) return null;
+  const c = custom || {}; const r = JSON.parse(JSON.stringify(base));
+  if (c.chordToneOnBeat != null) r.chordToneOnBeat = c.chordToneOnBeat;
+  if (c.stepBias != null) r.stepBias = c.stepBias;
+  if (c.climaxAt != null) r.climaxAt = c.climaxAt;
+  if (c.singleClimax != null) r.singleClimax = c.singleClimax;
+  if (c.sequenceOn != null) r.sequence = Object.assign({}, r.sequence, { on: c.sequenceOn });
+  if (c.periodOn != null) r.period = Object.assign({}, r.period, { on: c.periodOn });
+  if (c.canonOn != null) r.canon = Object.assign({}, r.canon, { on: c.canonOn });
+  if (c.progressionPreset !== undefined) r.progressionPreset = (c.progressionPreset === '__style' || c.progressionPreset === '__custom') ? null : c.progressionPreset;
+  if (c.progressionPreset === '__custom') {
+    const parsed = window.BGMProgression.parse(c.progressionText || '');
+    if (parsed.chords.length && !parsed.bad.length) r.progressionCustom = parsed.chords.map((x) => x.d);
+  }
+  return r;
+}
+
+/** The Studio engine settings for a song: `st` is the shared parameter set, `o` the Studio-only choices. */
+function studioSettings(st, o) {
+  return { preset: o.preset, seed: st.seed, bpm: st.bpm, loopSec: st.loopSec, mood: st.mood, density: st.density, reverb: st.reverb, keyIndex: st.keyIndex, drums: st.drums, moodSeeds: (st.moodSeeds || []).slice(), purpose: o.purpose, instSwap: Object.assign({}, o.instSwap), melodyRules: o.melodyRules, hitBeats: (st.hitBeats || []).slice(), hitFill: !!st.hitFill,
+    // a church mode picked in the key row replaces the preset's scale; auto/major/minor leave it alone
+    ...((window.BGM_MODES || []).indexOf(st.mode) >= 0 ? { scale: st.mode } : {}) };
+}
+
 function download(blob, name) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a'); a.href = url; a.download = name;
@@ -316,7 +344,8 @@ function App() {
     const p = window.BGMStudio.last.plan;
     return { start: hqLoop.startBar * p.barSec, end: hqLoop.endBar * p.barSec };
   }, [hqLoop]);
-  uE(() => { const r = loopRegionSec(); window.BGMStudio.setLoopRegion(r ? r.start : null, r ? r.end : null); }, [hqLoop]);
+  // also when the song changes: the region is in bars, and a new tempo changes how long a bar is
+  uE(() => { const r = loopRegionSec(); window.BGMStudio.setLoopRegion(r ? r.start : null, r ? r.end : null); /* eslint-disable-next-line */ }, [hqLoop, hq.plan]);
   const [useRealSmp, setUseRealSmp] = uS(() => localStorage.getItem('bgm_realsmp') === '1');
   const [smpSnap, setSmpSnap] = uS(() => window.BGMSamples ? window.BGMSamples.snapshot() : { packs: {}, stylePacks: {} });
   uE(() => { if (!window.BGMSamples) return; return window.BGMSamples.onChange(setSmpSnap); }, []);
@@ -453,28 +482,8 @@ function App() {
   // Resolve the melody-rules object passed to the Studio engine: preset base
   // merged with any flat custom overrides. 'free' (or no rules global) = null →
   // engine uses the original random-walk path (golden-compatible).
-  const hqMelodyRules = () => {
-    if (hqMelody === 'free' || !hqMelodyOn || !window.BGMMelodyRules) return null;
-    const base = window.BGMMelodyRules.defaultsFor(hqMelody);
-    if (!base) return null;
-    const c = hqMelodyCustom || {}; const r = JSON.parse(JSON.stringify(base));
-    if (c.chordToneOnBeat != null) r.chordToneOnBeat = c.chordToneOnBeat;
-    if (c.stepBias != null) r.stepBias = c.stepBias;
-    if (c.climaxAt != null) r.climaxAt = c.climaxAt;
-    if (c.singleClimax != null) r.singleClimax = c.singleClimax;
-    if (c.sequenceOn != null) r.sequence = Object.assign({}, r.sequence, { on: c.sequenceOn });
-    if (c.periodOn != null) r.period = Object.assign({}, r.period, { on: c.periodOn });
-    if (c.canonOn != null) r.canon = Object.assign({}, r.canon, { on: c.canonOn });
-    if (c.progressionPreset !== undefined) r.progressionPreset = (c.progressionPreset === '__style' || c.progressionPreset === '__custom') ? null : c.progressionPreset;
-    if (c.progressionPreset === '__custom') {
-      const parsed = window.BGMProgression.parse(c.progressionText || '');
-      if (parsed.chords.length && !parsed.bad.length) r.progressionCustom = parsed.chords.map((x) => x.d);
-    }
-    return r;
-  };
-  const hqSettings = () => ({ preset: hqPreset, seed: st.seed, bpm: st.bpm, loopSec: st.loopSec, mood: st.mood, density: st.density, reverb: st.reverb, keyIndex: st.keyIndex, drums: st.drums, moodSeeds: (st.moodSeeds || []).slice(), purpose: hqPurpose, instSwap: Object.assign({}, hqInstSwap), melodyRules: hqMelodyRules(), hitBeats: (st.hitBeats || []).slice(), hitFill: !!st.hitFill,
-    // a church mode picked in the key row replaces the preset's scale; auto/major/minor leave it alone
-    ...((window.BGM_MODES || []).indexOf(st.mode) >= 0 ? { scale: st.mode } : {}) });
+  const hqMelodyRules = () => melodyRulesFor(hqMelody, hqMelodyOn, hqMelodyCustom);
+  const hqSettings = () => studioSettings(st, { preset: hqPreset, purpose: hqPurpose, instSwap: hqInstSwap, melodyRules: hqMelodyRules() });
   const hqBase = () => ({ preset: hqPreset, bpm: st.bpm, loopSec: st.loopSec, mood: st.mood, density: st.density, reverb: st.reverb, keyIndex: st.keyIndex, drums: st.drums, moodSeeds: (st.moodSeeds || []).slice(), purpose: hqPurpose, instSwap: Object.assign({}, hqInstSwap), melodyRules: hqMelodyRules() });
   uE(() => { window.BGMStudio.setMixTarget(mixTarget); localStorage.setItem('bgm_mixtarget', mixTarget); }, [mixTarget]);
   uE(() => { localStorage.setItem('bgm_hqpreset', hqPreset); }, [hqPreset]);
@@ -831,23 +840,58 @@ function App() {
   };
   // Batch export: render Live entries (in list order, at most BATCH_MAX) offline into one ZIP of WAVs.
   // Each entry renders on its own copy of the Live engine, so the current track and playback stay untouched.
-  const batchExportLive = async (items) => {
-    const live = items.filter((it) => it.engine === 'v1').slice(0, BATCH_MAX);
-    if (!live.length || batch) return;
-    setBatch({ done: 0, total: live.length });
+  // One Studio history entry as a WAV, rendered on a copy of the Studio engine so the song that is loaded
+  // or playing stays as it is. What the entry leaves out falls back to the current settings, as applying it would.
+  const studioEntryWav = async (snap) => {
+    const s = Object.create(window.BGMStudio);
+    const sp = snap.speed || {};
+    const realSmp = typeof snap.useRealSmp === 'boolean' ? snap.useRealSmp : useRealSmp;
+    const preset = snap.hqPreset || hqPreset;
+    if (realSmp && window.BGMSamples) await window.BGMSamples.preloadForStyle(preset);
+    const lt = snap.loudTarget !== undefined ? snap.loudTarget : loudTarget;
+    Object.assign(s, {
+      mixTarget: snap.mixTarget || mixTarget,
+      loudnessNorm: snap.loudnessNorm != null ? !!snap.loudnessNorm : loudnessNorm,
+      loudnessTarget: lt ? { lufs: lt.lufs, tp: lt.tp } : null,
+      mixState: JSON.parse(JSON.stringify(snap.mixState || {})), _mixApply: {},
+      toneState: Object.assign({ brightness: 1, warmth: 0, space: 0 }, snap.tone || tone),
+      intensity: Math.max(0, Math.min(1, typeof snap.intensity === 'number' ? snap.intensity : hqIntensity)),
+      useRealSamples: !!realSmp,
+      rate: snap.speed ? Math.max(0.25, Math.min(4, sp.hqRate || 1)) : (window.BGMStudio.rate || 1),
+      speedMode: snap.speed ? (sp.hqSpMode === 'tempo' ? 'tempo' : 'tape') : window.BGMStudio.speedMode,
+      loopRegion: null, lastRender: null, stemBuffers: null, sectionVars: {}
+    });
+    const melody = snap.melodyPreset || hqMelody;
+    const melodyOn = snap.melodyOn != null ? snap.melodyOn : hqMelodyOn;
+    const custom = snap.melodyCustom || hqMelodyCustom;
+    s.generate(studioSettings({ ...DEFAULTS, ...snap.st }, { preset, purpose: snap.hqPurpose || hqPurpose, instSwap: snap.instSwap || {}, melodyRules: melodyRulesFor(melody, melodyOn, custom) }));
+    const sv = snap.sectionVars || {};
+    if (Object.keys(sv).length) { s.sectionVars = JSON.parse(JSON.stringify(sv)); s._applySectionVars(); }
+    if (snap.loop) { const p = s.last.plan; s.loopRegion = { start: snap.loop.startBar * p.barSec, end: snap.loop.endBar * p.barSec }; }
+    return s.exportWav();
+  };
+  // The listed history entries (Live and Studio, in list order, up to BATCH_MAX) as WAVs in one ZIP
+  const batchExport = async (items) => {
+    const list = items.filter((it) => it.engine === 'v1' || it.engine === 'pro').slice(0, BATCH_MAX);
+    if (!list.length || batch) return;
+    setBatch({ done: 0, total: list.length });
     try {
       const files = [];
-      for (const it of live) {
-        const eng = Object.create(window.BGMEngine);
-        const sp = it.snap.speed || {};
-        eng.rate = sp.liveRate || 1;
-        eng.speedMode = sp.liveSpMode === 'tape' ? 'tape' : 'tempo';
-        if (typeof it.snap.liveIntensity === 'number') eng.intensity = it.snap.liveIntensity;
-        eng.generate({ ...DEFAULTS, ...it.snap.st });
-        const blob = await eng.exportWav();
+      for (const it of list) {
+        let blob;
+        if (it.engine === 'pro') blob = await studioEntryWav(it.snap);
+        else {
+          const eng = Object.create(window.BGMEngine);
+          const sp = it.snap.speed || {};
+          eng.rate = sp.liveRate || 1;
+          eng.speedMode = sp.liveSpMode === 'tape' ? 'tape' : 'tempo';
+          if (typeof it.snap.liveIntensity === 'number') eng.intensity = it.snap.liveIntensity;
+          eng.generate({ ...DEFAULTS, ...it.snap.st });
+          blob = await eng.exportWav();
+        }
         const seq = it.seq != null ? String(it.seq).padStart(3, '0') + '_' : '';
         files.push({ name: `${seq}${window.BGMZip.safeName(it.label)}_${it.snap.st.bpm}bpm.wav`, data: new Uint8Array(await blob.arrayBuffer()) });
-        setBatch({ done: files.length, total: live.length });
+        setBatch({ done: files.length, total: list.length });
       }
       download(new Blob([window.BGMZip.make(files)], { type: 'application/zip' }), `BGM_batch_${localDate()}.zip`);
       flash(t('toast_batch_done').replace('{n}', String(files.length)));
@@ -1073,7 +1117,7 @@ function App() {
       <EngineBanner kind="history" name={t('hist_h')} desc={t('studio_visual_sub')} open={histOpen} onToggle={() => setHistOpen((v) => !v)} status={<span className="eb-pill">{history.length} {t('hist_records') || ''}</span>} />
       {histOpen && (
       <section className="panel hist-panel">
-        <HistoryPanel items={histView} lang={lang} t={t} onApply={applyHistory} onRemove={removeHistory} onClear={clearHistory} onToggleFav={toggleFavHistory} onShare={shareHistory} onRename={renameHistory} onTag={tagHistory} onBatchExport={batchExportLive} batch={batch} batchMax={BATCH_MAX} onExport={exportHistory} onImport={importHistory} />
+        <HistoryPanel items={histView} lang={lang} t={t} onApply={applyHistory} onRemove={removeHistory} onClear={clearHistory} onToggleFav={toggleFavHistory} onShare={shareHistory} onRename={renameHistory} onTag={tagHistory} onBatchExport={batchExport} batch={batch} batchMax={BATCH_MAX} onExport={exportHistory} onImport={importHistory} />
       </section>
       )}
 

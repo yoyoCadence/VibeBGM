@@ -43,7 +43,7 @@
     mg.connect(output);
   }
 
-  function build(ctx, plan, target) {
+  function build(ctx, plan, target, studio) {
     target = (typeof target === 'string') ? (window.BGMMixTargets && window.BGMMixTargets.get(target)) : target;
     target = target || (window.BGMMixTargets ? window.BGMMixTargets.get(plan.mixTarget || 'streaming_preview') : { loudness: 1, lead: 1, bass: 1, reverb: 1, width: 1, midDip: 0, ceiling: 0.82 });
     const master = ctx.createGain(); master.gain.value = target.loudness;
@@ -91,13 +91,15 @@
     // per-bus mute / solo / trim — applied ONLY at export time via _mixApply
     // (defaults neutral, so normal renders & golden are unaffected). Live preview
     // mixing is done on stem GainNodes, not here. Solo wins over mute-others.
-    const ms = (window.BGMStudio && window.BGMStudio._mixApply) || {};
+    // `studio` is the Studio instance doing the render (a copy for batch export); default: the app's own
+    const S = studio || window.BGMStudio;
+    const ms = (S && S._mixApply) || {};
     const soloActive = ['DrumBus', 'BassBus', 'MusicBus', 'LeadBus', 'FXBus'].some((b) => ms[b] && ms[b].solo);
     ['DrumBus', 'BassBus', 'MusicBus', 'LeadBus', 'FXBus'].forEach((b) => {
       const s = ms[b] || {}; const bus = buses[b]; if (!bus) return;
       const audible = s.solo || (!s.mute && !(soloActive));
       const trim = s.gain != null ? s.gain : 1;
-      const layer = (window.BGMStudio && window.BGMStudio._layerGain) ? window.BGMStudio._layerGain(b) : 1;
+      const layer = (S && S._layerGain) ? S._layerGain(b) : 1;
       bus.busGain.gain.value = bus.busGain.gain.value * (audible ? trim : 0) * layer;
     });
 
