@@ -736,10 +736,11 @@
     if (pos != null) this._rebase(pos);
   };
 
-  // the loop region in seconds of the composition ({start, end}); the whole piece when there is none
-  BGMEngine.prototype._region = function () {
+  // the loop region in seconds of the composition ({start, end}); the whole piece when there is none.
+  // Playback uses it only while looping; an export (always) uses it whenever one is set.
+  BGMEngine.prototype._region = function (always) {
     const c = this.comp, lb = this.loopBars;
-    if (!this.loop || !lb || !c || !c.barSec) return { start: 0, end: c ? c.loopSec : 0 };
+    if ((!this.loop && !always) || !lb || !c || !c.barSec) return { start: 0, end: c ? c.loopSec : 0 };
     const endBar = Math.min(lb.endBar, c.bars), startBar = Math.min(lb.startBar, endBar - 1);
     if (startBar < 0 || endBar - startBar < 1) return { start: 0, end: c.loopSec };
     return { start: startBar * c.barSec, end: endBar * c.barSec };
@@ -833,7 +834,8 @@
   BGMEngine.prototype.renderOffline = async function (tailSec) {
     if (!this.comp) return null;
     const rate = this.rate || 1;
-    const sr = 44100, L = this.comp.loopSec / rate, tail = tailSec != null ? tailSec : 1.5;
+    // with a loop region the render stops at its end (the intro plays once, then the loop points repeat it)
+    const sr = 44100, L = this._region(true).end / rate, tail = tailSec != null ? tailSec : 1.5;
     const octx = new OfflineAudioContext(2, Math.ceil((L + tail) * sr), sr);
     const bus = this._buildBus(octx, octx.destination, false);
     bus.reverbGain.gain.value = 0.18 + (this.comp.reverbAmt || 0.3) * 0.7;
@@ -846,7 +848,8 @@
       for (let c = 0; c < sb.numberOfChannels; c++) nb.copyToChannel(sb.getChannelData(c), c);
       this.sampler = Object.assign({}, this.sampler, { buffer: nb });
     }
-    ev.forEach((e) => { const abs = e.t / rate; if (abs < L + 0.001) this._fire(octx, bus, e, abs + OFFLINE_LEAD); });
+    const lim = this.loopBars ? L - 1e-9 : L + 0.001;   // a note on the region's end bar line belongs to the next bar
+    ev.forEach((e) => { const abs = e.t / rate; if (abs < lim) this._fire(octx, bus, e, abs + OFFLINE_LEAD); });
     this.sampler = oldSampler;
     const buf = await octx.startRendering();
     return buf;
@@ -888,8 +891,9 @@
     const buf = await this.renderOffline(1.5);
     // renderOffline starts the music OFFLINE_LEAD seconds in; the loop is the composition's length at the
     // current speed from there, and the reverb tail after it is not part of the loop
-    const sr = buf.sampleRate, start = OFFLINE_LEAD * sr;
-    return encodeWav(buf, { start, end: start + (this.comp.loopSec / (this.rate || 1)) * sr });
+    // with a loop region the loop points mark that region instead of the whole piece
+    const sr = buf.sampleRate, lead = OFFLINE_LEAD * sr, r = this._region(true), rate = this.rate || 1;
+    return encodeWav(buf, { start: lead + (r.start / rate) * sr, end: lead + (r.end / rate) * sr });
   };
 
   // ---- MP3 encode (lamejs if present) -----------------------------------
