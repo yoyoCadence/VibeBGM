@@ -294,7 +294,13 @@ function App() {
   const [studioOpen, setStudioOpen] = uS(() => localStorage.getItem('bgm_studio_open') !== '0');
   const [vizInspectorOpen, setVizInspectorOpen] = uS(() => localStorage.getItem('bgm_viz_inspector') === '1');
   const [histOpen, setHistOpen] = uS(() => localStorage.getItem('bgm_hist_open') !== '0');
-  const [history, setHistory] = uS(() => { try { return JSON.parse(localStorage.getItem('bgm_history') || '[]'); } catch (e) { return []; } });
+  // the same check as importing a history file: anything else in storage would stop the page from drawing
+  const [history, setHistory] = uS(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('bgm_history') || '[]');
+      return Array.isArray(saved) ? saved.filter((e) => e && e.snap && e.snap.st && e.engine) : [];
+    } catch (e) { return []; }
+  });
   const [hq, setHq] = uS({ busy: null, playing: false, plan: null, qa: null, quality: null, tests: null, candidates: null, golden: null, ref: null, stale: false });
   const hqRenderId = uR(0);
   const [autoRender, setAutoRender] = uS(() => localStorage.getItem('bgm_auto_render') === '1');
