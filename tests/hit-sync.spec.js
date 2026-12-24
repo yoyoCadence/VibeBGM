@@ -178,12 +178,12 @@ test('Studio accents add a kick and a crash on the chosen beats only', async ({ 
     S.generate({ ...base, hitBeats: [] }); const emptyKeys = Object.keys(S.last.plan).join(',');
     S.generate({ ...base, hitBeats: [4, 99999] });
     const acc = S.last.perf.events.filter((e) => e.accent);
-    const accEvents = JSON.stringify(S.last.perf.events);
+    const accEvents = JSON.stringify(S.last.perf.events), same = strip(S.last.perf.events) === strip(plain);
     S.generate({ ...base, hitBeats: [4, 99999], hitFill: false }); const fillOffSame = JSON.stringify(S.last.perf.events) === accEvents;
     S.generate({ ...base, hitBeats: [0, 4, 5, 99999], hitFill: true });
     const fills = S.last.perf.events.filter((e) => e.hitFill);
     const fillRest = JSON.stringify(S.last.perf.events.filter((e) => !e.hitFill && !e.accent));
-    return { same: strip(S.last.perf.events) === strip(plain), types: acc.map((e) => e.drumType), t: acc.map((e) => Math.round(e.tSec * 1000)),
+    return { same, types: acc.map((e) => e.drumType), t: acc.map((e) => Math.round(e.tSec * 1000)),
       beatMs: Math.round(60 / S.last.plan.bpm * 1000), keysSame: planKeys === emptyKeys, fillOffSame,
       fillBeats: fills.map((e) => Math.round(e.tSec / (60 / S.last.plan.bpm) * 4) / 4), fillTypes: [...new Set(fills.map((e) => e.drumType))],
       fillRestSame: fillRest === strip(plain) };
