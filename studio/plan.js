@@ -203,6 +203,7 @@
       scaleName, rootMidi: 48 + keyIndex,
       bars, sections, loopSec, barSec, sampleRate: 44100,
       ...(Array.isArray(settings.hitBeats) && settings.hitBeats.length ? { hitBeats: settings.hitBeats.filter((b) => Number.isInteger(b) && b >= 0).slice(0, 32) } : {}),
+      ...(Array.isArray(settings.hitBeats) && settings.hitBeats.length && settings.hitFill === true ? { hitFill: true } : {}),
       prog,
       density: density,
       mood: moodV,

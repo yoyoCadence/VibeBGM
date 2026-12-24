@@ -178,9 +178,21 @@ test('Studio accents add a kick and a crash on the chosen beats only', async ({ 
     S.generate({ ...base, hitBeats: [] }); const emptyKeys = Object.keys(S.last.plan).join(',');
     S.generate({ ...base, hitBeats: [4, 99999] });
     const acc = S.last.perf.events.filter((e) => e.accent);
-    return { same: strip(S.last.perf.events) === strip(plain), types: acc.map((e) => e.drumType), t: acc.map((e) => Math.round(e.tSec * 1000)),
-      beatMs: Math.round(60 / S.last.plan.bpm * 1000), keysSame: planKeys === emptyKeys };
+    const accEvents = JSON.stringify(S.last.perf.events), same = strip(S.last.perf.events) === strip(plain);
+    S.generate({ ...base, hitBeats: [4, 99999], hitFill: false }); const fillOffSame = JSON.stringify(S.last.perf.events) === accEvents;
+    S.generate({ ...base, hitBeats: [0, 4, 5, 99999], hitFill: true });
+    const fills = S.last.perf.events.filter((e) => e.hitFill);
+    const fillRest = JSON.stringify(S.last.perf.events.filter((e) => !e.hitFill && !e.accent));
+    return { same, types: acc.map((e) => e.drumType), t: acc.map((e) => Math.round(e.tSec * 1000)),
+      beatMs: Math.round(60 / S.last.plan.bpm * 1000), keysSame: planKeys === emptyKeys, fillOffSame,
+      fillBeats: fills.map((e) => Math.round(e.tSec / (60 / S.last.plan.bpm) * 4) / 4), fillTypes: [...new Set(fills.map((e) => e.drumType))],
+      fillRestSame: fillRest === strip(plain) };
   });
+  // fill: only beat 4 gets one (beat 0 has nothing before it, beat 5 follows an accent, 99999 is past the loop)
+  expect(r.fillOffSame).toBe(true);
+  expect(r.fillBeats).toEqual([3, 3.25, 3.5, 3.75]);
+  expect(r.fillTypes).toEqual(['snare']);
+  expect(r.fillRestSame).toBe(true);
   expect(r.same).toBe(true);                       // the rest of the performance is unchanged
   expect(r.keysSame).toBe(true);                   // no hitBeats → the plan is exactly as before
   expect(r.types).toEqual(['kick', 'cymbal']);     // the beat past the loop is ignored
@@ -191,6 +203,10 @@ test('Studio accents add a kick and a crash on the chosen beats only', async ({ 
   await expect(studio.locator('.hitsync-accent-on')).toContainText('已加 1 個重音');
   await expect.poll(() => page.evaluate(() => window.BGMStudio.last.perf.events.filter((e) => e.accent).length)).toBe(2);
   await expect(page.locator('.hitsync.live .hitsync-accent-on')).toHaveCount(0);   // live panel closed, but the accents are shared
+  await studio.locator('.hitsync-fill input').check();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('bgm_settings')).hitFill)).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.BGMStudio.last.plan.hitFill)).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.BGMStudio.last.perf.events.filter((e) => e.hitFill).length)).toBe(0);  // the only accent is on beat 0
   expect(errors, errors.join('\n')).toHaveLength(0);
 });
 
