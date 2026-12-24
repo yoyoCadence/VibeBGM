@@ -1078,6 +1078,18 @@
       events.push({ tSec, durSec: 1.2, drumType: 'cymbal', vel: 0.8, inst: kit, bus: 'DrumBus', section, ghost: false, accent: true });
       kickTimes.push(tSec);
     });
+    // optional lead-in fill (tasks.md P3): four rising snare hits on the beat before each accent;
+    // skipped for beat 0 and when that beat is itself an accent. No rng, so nothing else moves.
+    if (plan.hitFill === true) {
+      const accentSet = new Set((plan.hitBeats || []).filter((b) => Number.isInteger(b) && b >= 0));
+      accentSet.forEach((b) => {
+        if (b < 1 || accentSet.has(b - 1) || b * spb >= plan.loopSec - 0.001) return;
+        const bar = Math.floor((b - 1) / (plan.beatsPerBar || 4));
+        const sec = (plan.sections || []).find((x) => bar >= x.startBar && bar < x.startBar + x.bars);
+        [0.4, 0.55, 0.7, 0.85].forEach((vel, k) => events.push({ tSec: (b - 1 + k / 4) * spb, durSec: 0.3, drumType: 'snare', vel, inst: kit,
+          bus: 'DrumBus', section: sec ? sec.name : null, ghost: false, fill: true, hitFill: true }));
+      });
+    }
     kickTimes.sort((a, b) => a - b);
 
     events.sort((a, b) => a.tSec - b.tSec);

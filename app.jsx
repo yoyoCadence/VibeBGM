@@ -468,7 +468,7 @@ function App() {
     }
     return r;
   };
-  const hqSettings = () => ({ preset: hqPreset, seed: st.seed, bpm: st.bpm, loopSec: st.loopSec, mood: st.mood, density: st.density, reverb: st.reverb, keyIndex: st.keyIndex, drums: st.drums, moodSeeds: (st.moodSeeds || []).slice(), purpose: hqPurpose, instSwap: Object.assign({}, hqInstSwap), melodyRules: hqMelodyRules(), hitBeats: (st.hitBeats || []).slice() });
+  const hqSettings = () => ({ preset: hqPreset, seed: st.seed, bpm: st.bpm, loopSec: st.loopSec, mood: st.mood, density: st.density, reverb: st.reverb, keyIndex: st.keyIndex, drums: st.drums, moodSeeds: (st.moodSeeds || []).slice(), purpose: hqPurpose, instSwap: Object.assign({}, hqInstSwap), melodyRules: hqMelodyRules(), hitBeats: (st.hitBeats || []).slice(), hitFill: !!st.hitFill });
   const hqBase = () => ({ preset: hqPreset, bpm: st.bpm, loopSec: st.loopSec, mood: st.mood, density: st.density, reverb: st.reverb, keyIndex: st.keyIndex, drums: st.drums, moodSeeds: (st.moodSeeds || []).slice(), purpose: hqPurpose, instSwap: Object.assign({}, hqInstSwap), melodyRules: hqMelodyRules() });
   uE(() => { window.BGMStudio.setMixTarget(mixTarget); localStorage.setItem('bgm_mixtarget', mixTarget); }, [mixTarget]);
   uE(() => { localStorage.setItem('bgm_hqpreset', hqPreset); }, [hqPreset]);
@@ -481,7 +481,7 @@ function App() {
       if (!applyingHistory.current) setHqSectionVars({});   // a fresh composition clears any section rerolls (but not during a history apply)
     } catch (e) {}
     /* eslint-disable-next-line */
-  }, [st.seed, st.bpm, st.loopSec, st.mood, st.density, st.reverb, st.keyIndex, st.drums, st.moodSeeds, st.hitBeats, hqPreset, hqPurpose, hqInstSwap, mixTarget, loudnessNorm, loudTarget, hqMelody, hqMelodyCustom, hqMelodyOn]);
+  }, [st.seed, st.bpm, st.loopSec, st.mood, st.density, st.reverb, st.keyIndex, st.drums, st.moodSeeds, st.hitBeats, st.hitFill, hqPreset, hqPurpose, hqInstSwap, mixTarget, loudnessNorm, loudTarget, hqMelody, hqMelodyCustom, hqMelodyOn]);
   // auto-render (debounced) — ONLY keeps an already-playing Studio in sync.
   // Shared top controls also drive Live, so we must never let a Live-only edit
   // spontaneously start Studio playback; if Studio is stopped we just leave it
@@ -1116,7 +1116,8 @@ function App() {
           {hq.plan && (
             <HitSync engine="studio" lang={lang} setting={st.bpm} played={hq.plan.bpm} beatsPerBar={hq.plan.beatsPerBar || 4} rate={hqRate} t={t}
               onApply={(bpm) => { update({ bpm }, true); flash(t('sync_applied').replace('{bpm}', String(bpm))); }}
-              accents={st.hitBeats || []} onAccent={(beats) => update({ hitBeats: beats }, true)} />
+              accents={st.hitBeats || []} onAccent={(beats) => update({ hitBeats: beats }, true)}
+              fill={!!st.hitFill} onFill={(on) => update({ hitFill: on }, true)} />
           )}
         </div>
 
