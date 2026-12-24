@@ -385,7 +385,7 @@ window.BGM_PRESETS = {
 
     async render(opts) {
       if (!this.last) throw new Error('call generate() first');
-      const o = Object.assign({ crossfade: 0.012, target: this.mixTarget }, this._loudOpts(), opts || {});
+      const o = Object.assign({ crossfade: 0.012, target: this.mixTarget, studio: this }, this._loudOpts(), opts || {});
       if (o.useRealSamples == null) o.useRealSamples = this.useRealSamples;
       const sa = this._speedAdjusted();
       const r = await window.BGMRender.render(sa.plan, sa.perf, o);
@@ -503,7 +503,7 @@ window.BGM_PRESETS = {
     async _renderWithMix() {
       const prev = this._mixApply; this._mixApply = this.mixState || {};
       const sa = this._speedAdjusted();
-      try { return await window.BGMRender.render(sa.plan, sa.perf, Object.assign({ crossfade: 0.012, target: this.mixTarget, useRealSamples: this.useRealSamples }, this._loudOpts())); }
+      try { return await window.BGMRender.render(sa.plan, sa.perf, Object.assign({ crossfade: 0.012, target: this.mixTarget, useRealSamples: this.useRealSamples, studio: this }, this._loudOpts())); }
       finally { this._mixApply = prev; }
     },
     // resample channels by `rate` (nightcore: shorter + pitch up). Used by tape-mode export.

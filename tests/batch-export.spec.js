@@ -45,7 +45,7 @@ function readZip(buf) {
   return out;
 }
 
-test('batch export renders the listed Live entries into one ZIP of WAVs', async ({ page }) => {
+test('batch export renders the listed Live and Studio entries into one ZIP of WAVs', async ({ page }) => {
   test.setTimeout(180000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -59,15 +59,20 @@ test('batch export renders the listed Live entries into one ZIP of WAVs', async 
   await expect(page.locator('.hist-row')).toHaveCount(3, { timeout: 60000 });
 
   const btn = page.locator('.hist-batch');
-  await expect(btn).toHaveText('▤ WAV × 2');                 // the Studio entry is not counted
+  await expect(btn).toHaveText('▤ WAV × 3');                 // Live and Studio entries
 
   const [download] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), btn.click()]);
   expect(download.suggestedFilename()).toMatch(/^BGM_batch_\d{4}-\d{2}-\d{2}\.zip$/);
   const zip = readZip(fs.readFileSync(await download.path()));
-  expect(zip).toHaveLength(2);
+  expect(zip).toHaveLength(3);
   expect(zip[0].name).toBe('003_夜雨_咖啡_廳_83bpm.wav');      // list order; the name is made file-safe
-  expect(zip[1].name).toMatch(/^001_.+_81bpm\.wav$/);
-  for (const f of zip) {
+  expect(zip[1].name).toMatch(/^002_.+_82bpm\.wav$/);        // the Studio entry
+  expect(zip[2].name).toMatch(/^001_.+_81bpm\.wav$/);
+  // the Studio WAV loops over the whole file (its render is already a seamless loop)
+  const studioLoop = wavLoop(zip[1].data);
+  expect(studioLoop.start).toBe(0);
+  expect(studioLoop.end).toBe((zip[1].data.length - 44 - 68) / 4);
+  for (const f of [zip[0], zip[2]]) {
     expect(f.data.slice(0, 4).toString()).toBe('RIFF');
     expect(f.data.slice(8, 12).toString()).toBe('WAVE');
     expect(f.data.length).toBeGreaterThan(44 + 2 * 44100 * 4);   // at least 2 s of 16-bit stereo audio
@@ -79,8 +84,8 @@ test('batch export renders the listed Live entries into one ZIP of WAVs', async 
     const frames = (f.data.length - 44 - 68) / 4;
     expect(frames - loop.end).toBeGreaterThan(1.4 * 44100);          // the 1.5 s tail is outside the loop
   }
-  await expect(btn).toHaveText('▤ WAV × 2');                 // back to idle
-  await expect(page.locator('.toast')).toContainText('已匯出 2 首 WAV');
+  await expect(btn).toHaveText('▤ WAV × 3');                 // back to idle
+  await expect(page.locator('.toast')).toContainText('已匯出 3 首 WAV');
 
   // a single Live WAV export carries the same loop points, scaled by the speed
   const single = await page.evaluate(async () => {
@@ -97,8 +102,60 @@ test('batch export renders the listed Live entries into one ZIP of WAVs', async 
   // filters apply: only the tagged entry
   await page.locator('.hist-search').fill('#boss');
   await expect(btn).toHaveText('▤ WAV × 1');
-  // nothing Live listed → disabled
+  // nothing listed → disabled
   await page.locator('.hist-search').fill('nothing like this');
   await expect(btn).toBeDisabled();
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});
+
+test('a Studio entry in the batch is the same file as applying it and exporting from Studio', async ({ page }) => {
+  test.setTimeout(240000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const studio = entry(5, Date.now() - 1000, 'pro');
+  // settings that change the audio: mix, intensity, tone, tempo speed, a section reroll and a loop region
+  Object.assign(studio.snap, {
+    mixState: { LeadBus: { gain: 0.6 }, FXBus: { mute: true } }, intensity: 0.8,
+    tone: { brightness: 0.75, warmth: 0.3, space: 0.2 }, sectionVars: { A: 1 }, loop: { startBar: 1, endBar: 3 },
+    speed: { liveRate: 1, liveSpMode: 'tempo', hqRate: 1.25, hqSpMode: 'tempo' }
+  });
+  // a different song is loaded first, so the batch must not lean on what is in Studio now
+  const other = entry(4, Date.now() - 2000, 'pro');
+  other.snap.st.bpm = 120; other.snap.st.seed = 77;
+  await page.addInitScript((items) => {
+    localStorage.setItem('bgm_lang', 'zh');
+    localStorage.setItem('bgm_hist_open', '1');
+    localStorage.setItem('bgm_history', JSON.stringify(items));
+  }, [studio, other]);
+  await page.goto(BASE_URL + '/', { waitUntil: 'load' });
+  const rows = page.locator('.hist-row');
+  await expect(rows).toHaveCount(2, { timeout: 60000 });
+
+  // load the other song, then batch-export only the Studio entry under test
+  await rows.nth(1).locator('.hist-head, .hist-label').first().click();
+  await rows.nth(1).locator('.btn-apply').click();
+  await page.waitForTimeout(500);
+  const before = await page.evaluate(() => ({ bpm: window.BGMStudio.last.plan.bpm, rate: window.BGMStudio.rate }));
+  await page.locator('.hist-search').fill('2005');   // its seed
+  const btn = page.locator('.hist-batch');
+  await expect(btn).toHaveText('▤ WAV × 1');
+  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 180000 }), btn.click()]);
+  const zip = readZip(fs.readFileSync(await download.path()));
+  expect(zip).toHaveLength(1);
+  // what was loaded in Studio is untouched
+  expect(await page.evaluate(() => ({ bpm: window.BGMStudio.last.plan.bpm, rate: window.BGMStudio.rate }))).toEqual(before);
+
+  // apply the entry and export from Studio: byte for byte the same WAV
+  await page.locator('.hist-search').fill('');
+  await rows.nth(0).locator('.hist-head, .hist-label').first().click();
+  await rows.nth(0).locator('.btn-apply').click();
+  await page.waitForTimeout(800);
+  const single = await page.evaluate(async () => Array.from(new Uint8Array(await (await window.BGMStudio.exportWav()).arrayBuffer())));
+  const batchWav = zip[0].data;
+  expect(batchWav.length).toBe(single.length);
+  expect(Buffer.from(single).equals(batchWav)).toBe(true);
+  // the loop region (bars 2–3 at 1.25× speed) is in the file
+  const loop = wavLoop(batchWav);
+  expect(loop.start).toBeGreaterThan(0);
   expect(errors, errors.join('\n')).toHaveLength(0);
 });
