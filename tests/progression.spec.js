@@ -135,11 +135,16 @@ test('Live modes use their own scale, reach the panel, and bad modes are dropped
   expect(r.keep).toBe('lydian');
   expect(r.drop).toBeUndefined();
 
+  // the preset alone does not pick lydian, so a lydian plan below comes from the menu
+  const presetScale = await page.evaluate(() => window.BGMStudio.generate({ preset: 'lofi_cozy', seed: 3, bpm: 80, loopSec: 12, keyIndex: 0 }).plan.scaleName);
+  expect(presetScale).not.toBe('lydian');
   const sel = page.locator('.mode-sel').first();
   await sel.selectOption('lydian', { timeout: 60000 });
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('bgm_settings')).mode)).toBe('lydian');
   await expect(page.locator('.ctl-val', { hasText: 'Lydian' }).first()).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.BGMStudio.last && window.BGMStudio.last.plan.scaleName), { timeout: 60000 }).toBe('lydian');   // Studio follows
   await sel.selectOption('');
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('bgm_settings')).mode)).toBe('auto');
+  await expect.poll(() => page.evaluate(() => window.BGMStudio.last.plan.scaleName)).not.toBe('lydian');
   expect(errors, errors.join('\n')).toHaveLength(0);
 });
