@@ -553,6 +553,15 @@ window.BGM_PRESETS = {
       const channels = tape ? this._resample(rt.channels, rate) : rt.channels;
       return new Blob([window.BGMFlac.encodeFlac(channels, rt.sr)], { type: 'audio/flac' });
     },
+    // Ogg Opus of the same audio as exportWav, via the browser's own Opus encoder (about a tenth of the WAV size)
+    async exportOgg() {
+      if (!window.BGMOgg || !(await window.BGMOgg.supported())) throw new Error('ogg-unavailable');
+      const rate = this.rate || 1, tape = rate !== 1 && this.speedMode === 'tape', tempo = rate !== 1 && this.speedMode === 'tempo';
+      const r = !this._mixIsNeutral() ? await this._renderWithMix() : (tempo ? await this.render() : (this.lastRender || await this.render()));
+      const rt = await this._applyToneOffline(r);
+      const channels = tape ? this._resample(rt.channels, rate) : rt.channels;
+      return new Blob([await window.BGMOgg.encodeOggOpus(channels, rt.sr, 160)], { type: 'audio/ogg' });
+    },
     // Standard MIDI file of the current song (notes only, at the composed tempo)
     async exportMidi() {
       return new Blob([window.BGMMidi.encodeMidi(this.last.plan, this.last.perf)], { type: 'audio/midi' });
@@ -653,6 +662,27 @@ window.BGM_PRESETS = {
         add('FLAC export is lossless and smaller than WAV',
           diff === 0 && back.sampleRate === 44100 && flac.length < n * 4,
           `${diff} differing samples, ${flac.length} B vs ${n * 4} B PCM`);
+      }
+
+      // 6e. Ogg Opus export: valid Ogg pages, the right length, and the browser plays it back
+      if (window.BGMOgg && await window.BGMOgg.supported()) {
+        const n = 88200, L = new Float32Array(n), R = new Float32Array(n);
+        for (let i = 0; i < n; i++) { L[i] = 0.4 * Math.sin(i * 2 * Math.PI * 440 / 44100); R[i] = 0.4 * Math.sin(i * 2 * Math.PI * 660 / 44100); }
+        const ogg = await window.BGMOgg.encodeOggOpus([L, R], 44100, 160), info = window.BGMOgg.readOgg(ogg);
+        const pages = info.pages, last = pages[pages.length - 1];
+        const okPages = pages.every((p) => p.crcOk) && pages[0].flags === 2 && last.flags === 4 && pages.every((p, i) => p.seq === i);
+        const okLength = last.granule === info.preSkip + 96000 && info.channels === 2 && info.inputRate === 44100;
+        let played = 0;
+        try {
+          const ctx = new OfflineAudioContext(2, 1, 48000);
+          const buf = await ctx.decodeAudioData(ogg.buffer.slice(0));
+          played = buf.duration;
+        } catch (_) { played = -1; }
+        add('Ogg Opus export is a valid stream of the right length that the browser decodes',
+          okPages && okLength && Math.abs(played - 2) < 0.03 && ogg.length < n * 4 / 5,
+          `${pages.length} pages, granule ${last.granule} (pre-skip ${info.preSkip}), decoded ${played.toFixed ? played.toFixed(3) : played} s, ${ogg.length} B`);
+      } else {
+        add('Ogg Opus export (skipped: this browser has no WebCodecs Opus encoder)', true, 'skipped');
       }
 
       // ---- v3 quality-control tests ----
