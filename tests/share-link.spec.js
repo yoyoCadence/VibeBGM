@@ -66,7 +66,11 @@ test('a history entry shares as a link that applies its settings once', async ({
       tampered,
       junk: S.decode('%%%'),
       noSeed: S.decode(S.encode({ engine: 'v1', snap: { st: { bpm: 90 } } })),
-      badEngine: S.decode(S.encode({ engine: 'x', snap: { st: { seed: 1 } } }))
+      badEngine: S.decode(S.encode({ engine: 'x', snap: { st: { seed: 1 } } })),
+      outOfRange: S.decode(S.encode({ engine: 'v1', snap: {
+        st: { seed: 7, loopSec: 1e9, bpm: 5, mood: 3, sourceShift: -40, keyIndex: 99 },
+        speed: { liveRate: 1000, hqRate: 0.01 } } })),
+      badSeed: S.decode(S.encode({ engine: 'v1', snap: { st: { seed: 1.5 } } }))
     };
   }, link);
   expect(checks.seed).toBe(31337);
@@ -74,6 +78,10 @@ test('a history entry shares as a link that applies its settings once', async ({
   expect(checks.junk).toBeNull();
   expect(checks.noSeed).toBeNull();
   expect(checks.badEngine).toBeNull();
+  // values outside the app's own ranges are pulled back in; a key that does not exist is dropped
+  expect(checks.outOfRange.snap.st).toEqual({ seed: 7, loopSec: 300, bpm: 40, mood: 1, sourceShift: -12 });
+  expect(checks.outOfRange.snap.speed).toEqual({ liveRate: 4, hqRate: 0.25 });
+  expect(checks.badSeed).toBeNull();
 
   // 4. a broken link changes nothing and says so
   const bad = await context.newPage();

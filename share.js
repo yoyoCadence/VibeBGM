@@ -16,6 +16,14 @@
     loopSec: 'number', sourceMix: 'number', sourceShift: 'number', progression: 'string', hitBeats: 'ints', hitFill: 'boolean'
   };
 
+  // the knob ranges in the app; a link value outside them is pulled back in (a 1e9-second loop
+  // would otherwise ask the engine to render days of audio and freeze the tab)
+  const RANGES = {
+    bpm: [40, 200], mood: [0, 1], density: [0, 1], reverb: [0, 1], loopSec: [5, 300],
+    sourceMix: [0, 1], sourceShift: [-12, 12]
+  };
+  const KEYS = 12;
+
   function b64urlEncode(text) {
     const bytes = new TextEncoder().encode(text);
     let bin = '';
@@ -56,6 +64,11 @@
       else if (want === 'ints') { if (Array.isArray(v)) out[k] = v.filter((n) => Number.isInteger(n) && n >= 0 && n <= 100000).slice(0, 32); }
       else if (want === 'number' ? num(v) : typeof v === want) out[k] = v;
     });
+    Object.keys(RANGES).forEach((k) => {
+      if (k in out) out[k] = Math.max(RANGES[k][0], Math.min(RANGES[k][1], out[k]));
+    });
+    if ('keyIndex' in out && !(Number.isInteger(out.keyIndex) && out.keyIndex >= 0 && out.keyIndex < KEYS)) delete out.keyIndex;
+    if ('seed' in out && !Number.isSafeInteger(out.seed)) delete out.seed;
     const styles = window.BGM_STYLES || [];
     if (out.style && !styles.some((s) => s.id === out.style)) delete out.style;
     if (typeof out.progression === 'string' && out.progression.length > 80) delete out.progression;
@@ -97,9 +110,9 @@
     }
     if (isObj(s.speed)) {
       const sp = s.speed, o = {};
-      if (num(sp.liveRate) && sp.liveRate > 0) o.liveRate = sp.liveRate;
+      if (num(sp.liveRate) && sp.liveRate > 0) o.liveRate = Math.max(0.25, Math.min(4, sp.liveRate));
       if (sp.liveSpMode === 'tempo' || sp.liveSpMode === 'tape') o.liveSpMode = sp.liveSpMode;
-      if (num(sp.hqRate) && sp.hqRate > 0) o.hqRate = sp.hqRate;
+      if (num(sp.hqRate) && sp.hqRate > 0) o.hqRate = Math.max(0.25, Math.min(4, sp.hqRate));
       if (sp.hqSpMode === 'tempo' || sp.hqSpMode === 'tape') o.hqSpMode = sp.hqSpMode;
       out.speed = o;
     }
