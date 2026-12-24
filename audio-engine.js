@@ -716,20 +716,53 @@
     if (this.analyser) { window.BGM_ACTIVE.analyser = this.analyser; window.BGM_ACTIVE.engine = 'live'; }
   };
 
+  // A–B loop region in bars ({startBar, endBar}) or null for the whole piece. While looping, the
+  // piece plays from where it is up to the region end once, then repeats the region. Kept in bars so
+  // a new composition (other seed or BPM) keeps the same bars; it is clamped to the piece's length.
+  BGMEngine.prototype.setLoopBars = function (region) {
+    const pos = this.playing && this.comp ? this.position() : null;
+    this.loopBars = region && Number.isInteger(region.startBar) && Number.isInteger(region.endBar) && region.endBar > region.startBar
+      ? { startBar: region.startBar, endBar: region.endBar } : null;
+    if (pos != null) {
+      const r = this._region(), t = pos * this.comp.loopSec;
+      this._rebase((t >= r.end ? r.start : t) / this.comp.loopSec);
+    }
+  };
+
+  // turning looping on or off while playing keeps the place in the piece (the region only applies while looping)
+  BGMEngine.prototype.setLoop = function (on) {
+    const pos = this.playing && this.comp ? this.position() : null;
+    this.loop = !!on;
+    if (pos != null) this._rebase(pos);
+  };
+
+  // the loop region in seconds of the composition ({start, end}); the whole piece when there is none
+  BGMEngine.prototype._region = function () {
+    const c = this.comp, lb = this.loopBars;
+    if (!this.loop || !lb || !c || !c.barSec) return { start: 0, end: c ? c.loopSec : 0 };
+    const endBar = Math.min(lb.endBar, c.bars), startBar = Math.min(lb.startBar, endBar - 1);
+    if (startBar < 0 || endBar - startBar < 1) return { start: 0, end: c.loopSec };
+    return { start: startBar * c.barSec, end: endBar * c.barSec };
+  };
+
   BGMEngine.prototype._tick = function (bus) {
     if (!this.playing) return;
     const rate = this.rate || 1;
     const ahead = 0.12, now = this.ctx.currentTime;
-    const L = this.comp.loopSec / rate, ev = this.events;
-    while (this.ptr < ev.length) {
+    const r = this._region(), L = this.comp.loopSec / rate, ev = this.events;
+    while (this.ptr < ev.length && ev[this.ptr].t < r.end) {
       const abs = this.loopBase + ev[this.ptr].t / rate;
       if (abs > now + ahead) break;
       if (abs >= now - 0.02) this._fire(this.ctx, bus, ev[this.ptr], abs);
       this.ptr++;
     }
-    if (this.ptr >= ev.length) {
-      if (this.loop) { this.loopBase += L; this.ptr = 0; }
-      else if (now > this.loopBase + L) { this.stop(); if (this.onEnd) this.onEnd(); return; }
+    if (this.ptr >= ev.length || ev[this.ptr].t >= r.end) {
+      if (this.loop) {
+        // the next pass starts at the region start, one region length after this pass started there
+        this.loopBase += (r.end - r.start) / rate;
+        let i = 0; while (i < ev.length && ev[i].t < r.start) i++;
+        this.ptr = i;
+      } else if (now > this.loopBase + L) { this.stop(); if (this.onEnd) this.onEnd(); return; }
     }
     this._timer = setTimeout(() => this._tick(bus), 25);
   };
@@ -742,16 +775,19 @@
 
   BGMEngine.prototype.position = function () {
     if (!this.playing || !this.comp) return 0;
-    const L = this.comp.loopSec / (this.rate || 1);
-    const el = (this.ctx.currentTime - this.startedAt) % L;
-    return el / L;
+    // seconds of the composition since the (virtual) start: the first pass runs up to the region
+    // end, every later pass repeats start..end
+    const r = this._region(), el = Math.max(0, (this.ctx.currentTime - this.startedAt) * (this.rate || 1));
+    const t = el < r.end ? el : r.start + ((el - r.end) % (r.end - r.start));
+    return t / this.comp.loopSec;
   };
 
   // ---- seek + speed (real-time, pitch-preserving tempo scale) ------------
   // _rebase: re-anchor the scheduler so the given loop fraction plays *now*.
   BGMEngine.prototype._rebase = function (frac) {
     const rate = this.rate || 1, now = this.ctx.currentTime;
-    const L = this.comp.loopSec / rate;
+    const L = this.comp.loopSec / rate, r = this._region();
+    if (frac * this.comp.loopSec >= r.end) frac = r.start / this.comp.loopSec;   // past the loop region: back to its start
     this.loopBase = now - frac * L;
     this.startedAt = now - frac * L;
     const ev = this.events, targetT = frac * this.comp.loopSec;
