@@ -288,6 +288,8 @@ function App() {
   const [petId, setPetId] = uS(() => localStorage.getItem('bgm_petId') || 'otter');
   uE(() => { localStorage.setItem('bgm_petId', petId); }, [petId]);
   const [compInfo, setCompInfo] = uS(null);
+  const [liveLoop, setLiveLoop] = uS(null);   // Live A–B loop {startBar,endBar} (null = whole piece)
+  uE(() => { window.BGMEngine.setLoopBars(liveLoop); }, [liveLoop]);
   const [toast, setToast] = uS(null);
   const [helpTopic, setHelpTopic] = uS(null);
   const [liveOpen, setLiveOpen] = uS(() => localStorage.getItem('bgm_live_open') !== '0');
@@ -651,7 +653,7 @@ function App() {
     setPlaying(true);
   };
   const stop = () => { window.BGMEngine.stop(); setPlaying(false); };
-  const toggleLoop = () => { const v = !looping; setLooping(v); window.BGMEngine.loop = v; };
+  const toggleLoop = () => { const v = !looping; setLooping(v); window.BGMEngine.setLoop(v); };
   // Single-key shortcuts. Space = play/stop whichever engine was used last (Live or Studio),
   // R = record that engine's settings to the history, D = roll a new seed. Skipped while typing, on a
   // focused button (Space already presses it) and with modifier keys, so they never fight another control.
@@ -731,7 +733,7 @@ function App() {
     const snapSt = { ...(stSnap || st) };
     const entry = {
       id: Date.now() + '-' + Math.random().toString(36).slice(2, 7), seq: nextSeq(), ts: Date.now(), engine,
-      snap: { st: snapSt, hqPreset, hqPurpose, mixTarget, loudnessNorm, loudTarget, instSwap: JSON.parse(JSON.stringify(hqInstSwap || {})), sectionVars: JSON.parse(JSON.stringify(hqSectionVars || {})), melodyPreset: hqMelody, melodyCustom: JSON.parse(JSON.stringify(hqMelodyCustom || {})), melodyOn: hqMelodyOn, mixState: JSON.parse(JSON.stringify(mixState || {})), tone: JSON.parse(JSON.stringify(tone || {})), useRealSmp, intensity: hqIntensity, liveIntensity, loop: hqLoop, speed: { liveRate, liveSpMode, hqRate, hqSpMode } },
+      snap: { st: snapSt, hqPreset, hqPurpose, mixTarget, loudnessNorm, loudTarget, instSwap: JSON.parse(JSON.stringify(hqInstSwap || {})), sectionVars: JSON.parse(JSON.stringify(hqSectionVars || {})), melodyPreset: hqMelody, melodyCustom: JSON.parse(JSON.stringify(hqMelodyCustom || {})), melodyOn: hqMelodyOn, mixState: JSON.parse(JSON.stringify(mixState || {})), tone: JSON.parse(JSON.stringify(tone || {})), useRealSmp, intensity: hqIntensity, liveIntensity, loop: hqLoop, liveLoop, speed: { liveRate, liveSpMode, hqRate, hqSpMode } },
       quality: (engine === 'pro' && hq.quality) ? { commercial: hq.quality.commercialReadinessScore, pass: hq.quality.pass } : null
     };
     setHistory((prev) => capHistory([entry, ...prev]));
@@ -755,6 +757,7 @@ function App() {
     if (typeof it.snap.intensity === 'number') setHqIntensity(it.snap.intensity);
     if (typeof it.snap.liveIntensity === 'number') setLiveIntensity(it.snap.liveIntensity);
     setHqLoop(it.snap.loop || null);
+    setLiveLoop(it.snap.liveLoop || null);
     if (typeof it.snap.useRealSmp === 'boolean' && it.snap.useRealSmp !== useRealSmp) {
       setUseRealSmp(it.snap.useRealSmp); localStorage.setItem('bgm_realsmp', it.snap.useRealSmp ? '1' : '0');
       const pre = it.snap.useRealSmp && window.BGMSamples ? window.BGMSamples.preloadForStyle(it.snap.hqPreset || hqPreset) : Promise.resolve();
@@ -1052,6 +1055,30 @@ function App() {
                 ⟳ {looping ? t('loop_on') : t('loop_off')}
               </button>
             </div>
+            {compInfo && compInfo.bars > 1 && (() => {
+              const bars = compInfo.bars;
+              const a = liveLoop ? Math.min(liveLoop.startBar, bars - 1) : 0;
+              const b = liveLoop ? Math.max(a + 1, Math.min(liveLoop.endBar, bars)) : bars;
+              // the whole piece is no region at all
+              const pick = (x, y) => setLiveLoop(x <= 0 && y >= bars ? null : { startBar: x, endBar: y });
+              const nums = Array.from({ length: bars }, (_, i) => i);
+              return (
+                <div className="seq-ctls live-ab" title={t('live_ab_tip')}>
+                  <span className="seq-lbl">{t('live_ab_h')}</span>
+                  <label className="seq-lbl">{t('seq_from')}
+                    <select className="live-ab-from" value={a} onChange={(e) => { const x = +e.target.value; pick(x, Math.max(b, x + 1)); }}>
+                      {nums.map((i) => <option key={i} value={i}>{t('live_ab_bar').replace('{n}', String(i + 1))}</option>)}
+                    </select>
+                  </label>
+                  <label className="seq-lbl">{t('seq_to')}
+                    <select className="live-ab-to" value={b} onChange={(e) => { const y = +e.target.value; pick(Math.min(a, y - 1), y); }}>
+                      {nums.map((i) => <option key={i} value={i + 1}>{t('live_ab_bar').replace('{n}', String(i + 1))}</option>)}
+                    </select>
+                  </label>
+                  {liveLoop && <button className="ms-clear inline live-ab-clear" onClick={() => setLiveLoop(null)}>{t('seq_whole')}</button>}
+                </div>
+              );
+            })()}
             <SpeedRow rate={liveRate} onSpeed={liveSpeed} mode={liveSpMode} onMode={liveSpeedMode} t={t} label={<span>{t('speed_h')}<InfoDot id="speed" lang={lang} howLabel={t('help_how')} /></span>} />
             <HitSync engine="live" lang={lang} setting={st.bpm} played={compInfo ? compInfo.bpm : st.bpm} beatsPerBar={S.beats || 4} rate={liveRate} t={t}
               onApply={(bpm) => { update({ bpm }, true); flash(t('sync_applied').replace('{bpm}', String(bpm))); }}

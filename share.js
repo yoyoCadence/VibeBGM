@@ -105,9 +105,12 @@
     if (typeof s.useRealSmp === 'boolean') out.useRealSmp = s.useRealSmp;
     if (num(s.intensity)) out.intensity = s.intensity;
     if (num(s.liveIntensity)) out.liveIntensity = s.liveIntensity;
-    if (isObj(s.loop) && Number.isInteger(s.loop.startBar) && Number.isInteger(s.loop.endBar) && s.loop.endBar > s.loop.startBar && s.loop.startBar >= 0) {
-      out.loop = { startBar: s.loop.startBar, endBar: s.loop.endBar };
-    }
+    ['loop', 'liveLoop'].forEach((k) => {
+      const lp = s[k];
+      if (isObj(lp) && Number.isInteger(lp.startBar) && Number.isInteger(lp.endBar) && lp.endBar > lp.startBar && lp.startBar >= 0 && lp.endBar <= 10000) {
+        out[k] = { startBar: lp.startBar, endBar: lp.endBar };
+      }
+    });
     if (isObj(s.speed)) {
       const sp = s.speed, o = {};
       if (num(sp.liveRate) && sp.liveRate > 0) o.liveRate = Math.max(0.25, Math.min(4, sp.liveRate));
