@@ -80,3 +80,41 @@ test('the bar pickers set the region, it is saved with the history and a share l
   expect(await page.evaluate(() => window.BGMEngine.loopBars)).toBeNull();
   expect(errors, errors.join('\n')).toHaveLength(0);
 });
+
+test('a Live WAV with a loop region stops at its end and marks it as the loop', async ({ page }) => {
+  await page.goto(BASE_URL + '/', { waitUntil: 'load' });
+  await page.waitForFunction(() => !!window.BGMEngine, null, { timeout: 60000 });
+  const r = await page.evaluate(async () => {
+    const base = { style: 'lofi', purpose: 'general', gameGenre: 'action', moodSeeds: [], bpm: 80, mood: 0.5, density: 0.55,
+      reverb: 0.3, drums: true, mode: 'major', keyIndex: 0, seed: 77, loopSec: 16, sourceMix: 0, sourceShift: 0 };
+    const read = async (blob) => {
+      const dv = new DataView(await blob.arrayBuffer());
+      let p = 12, frames = 0, loop = null;
+      while (p + 8 <= dv.byteLength) {
+        const id = String.fromCharCode(dv.getUint8(p), dv.getUint8(p + 1), dv.getUint8(p + 2), dv.getUint8(p + 3)), size = dv.getUint32(p + 4, true);
+        if (id === 'data') frames = size / 4;
+        if (id === 'smpl') loop = { start: dv.getUint32(p + 8 + 44, true), end: dv.getUint32(p + 8 + 48, true) + 1 };
+        p += 8 + size + (size & 1);
+      }
+      return { frames, loop };
+    };
+    const whole = Object.create(window.BGMEngine);
+    whole.loopBars = null; whole.rate = 1;
+    const comp = whole.generate(base);
+    const a = await read(await whole.exportWav());
+    const part = Object.create(window.BGMEngine);
+    part.loopBars = { startBar: 1, endBar: 3 }; part.rate = 1;
+    part.generate(base);
+    const b = await read(await part.exportWav());
+    return { sr: 44100, bar: comp.barSec, loopSec: comp.loopSec, a, b };
+  });
+  const lead = Math.round(0.01 * r.sr);
+  // whole piece: unchanged (loop = the piece)
+  expect(r.a.loop.start).toBe(lead);
+  expect(Math.abs(r.a.loop.end - (lead + r.loopSec * r.sr))).toBeLessThanOrEqual(1);
+  // region bars 2–3: the loop points are that region and the file ends with it (plus the reverb tail)
+  expect(Math.abs(r.b.loop.start - (lead + r.bar * r.sr))).toBeLessThanOrEqual(1);
+  expect(Math.abs(r.b.loop.end - (lead + 3 * r.bar * r.sr))).toBeLessThanOrEqual(1);
+  expect(r.b.frames).toBeLessThan(r.a.frames);
+  expect(Math.abs(r.b.frames - Math.ceil((3 * r.bar + 1.5) * r.sr))).toBeLessThanOrEqual(1);
+});

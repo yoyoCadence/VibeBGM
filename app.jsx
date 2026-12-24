@@ -903,6 +903,7 @@ function App() {
           eng.rate = sp.liveRate || 1;
           eng.speedMode = sp.liveSpMode === 'tape' ? 'tape' : 'tempo';
           if (typeof it.snap.liveIntensity === 'number') eng.intensity = it.snap.liveIntensity;
+          eng.loopBars = it.snap.liveLoop || null;   // the entry's own A–B loop, not the one set on screen now
           eng.generate({ ...DEFAULTS, ...it.snap.st });
           blob = await eng.exportWav();
         }
